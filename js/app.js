@@ -277,7 +277,30 @@ function cycleCard(cardId) {
   const containers = [TRAY_ID, ...level.categories.map((category) => category.id)];
   const current = state.placements[cardId]?.containerId;
   const next = containers[(containers.indexOf(current) + 1) % containers.length];
-  moveCard(state, level, cardId, next, state.placements[cardId].position);
+  const card = screenElement.querySelector(`[data-card-id="${CSS.escape(cardId)}"]`);
+  const sourceSurface = card?.parentElement;
+  const targetSurface = screenElement
+    .querySelector(`[data-container-id="${CSS.escape(next)}"]`)
+    ?.querySelector(".game-zone__cards, .card-tray__cards");
+  const position = state.placements[cardId].position;
+  const sourceSpaceX = Math.max(0, (sourceSurface?.clientWidth ?? 0) - (card?.offsetWidth ?? 0));
+  const sourceSpaceY = Math.max(0, (sourceSurface?.clientHeight ?? 0) - (card?.offsetHeight ?? 0));
+  const targetSpaceX = Math.max(0, (targetSurface?.clientWidth ?? 0) - (card?.offsetWidth ?? 0));
+  const targetSpaceY = Math.max(0, (targetSurface?.clientHeight ?? 0) - (card?.offsetHeight ?? 0));
+  const sourceInsetX = Math.min(4, sourceSpaceX / 2);
+  const sourceInsetY = Math.min(4, sourceSpaceY / 2);
+  const targetInsetX = Math.min(4, targetSpaceX / 2);
+  const targetInsetY = Math.min(4, targetSpaceY / 2);
+  const sourceRangeX = Math.max(0, sourceSpaceX - sourceInsetX * 2);
+  const sourceRangeY = Math.max(0, sourceSpaceY - sourceInsetY * 2);
+  const targetRangeX = Math.max(0, targetSpaceX - targetInsetX * 2);
+  const targetRangeY = Math.max(0, targetSpaceY - targetInsetY * 2);
+  const translatedPosition = {
+    x: sourceRangeX ? targetInsetX + ((position.x - sourceInsetX) / sourceRangeX) * targetRangeX : position.x,
+    y: sourceRangeY ? targetInsetY + ((position.y - sourceInsetY) / sourceRangeY) * targetRangeY : position.y,
+    rotation: position.rotation,
+  };
+  moveCard(state, level, cardId, next, translatedPosition);
   render();
 }
 

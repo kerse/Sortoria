@@ -91,19 +91,49 @@ test("cards stay freely placed, bounded, and do not make siblings reflow", async
   expect(placedBox.y + placedBox.height).toBeLessThanOrEqual(zoneAfter.y + zoneAfter.height + 1);
 });
 
-test("tap fallback preserves a card's physical position while changing its area", async ({ page }) => {
+test("tap fallback preserves a card's relative physical position while changing its area", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openLevel(page);
-  const card = page.locator(".card-tray .game-card").first();
-  const cardId = await card.getAttribute("data-card-id");
+  const cardId = await page.evaluate(async () => {
+    const { appState } = await import("/js/app.js");
+    return Object.entries(appState.currentLevel.placements)
+      .filter(([, placement]) => placement.containerId === "tray")
+      .sort(([, left], [, right]) => right.position.y - left.position.y)[0][0];
+  });
+  const card = page.locator(`[data-card-id='${cardId}']`);
+  await card.scrollIntoViewIfNeeded();
   const before = await page.evaluate(async (id) => {
     const { appState } = await import("/js/app.js");
-    return structuredClone(appState.currentLevel.placements[id].position);
+    const card = document.querySelector(`[data-card-id="${id}"]`);
+    const surface = card.parentElement;
+    const position = appState.currentLevel.placements[id].position;
+    const spaceX = Math.max(0, surface.clientWidth - card.offsetWidth);
+    const spaceY = Math.max(0, surface.clientHeight - card.offsetHeight);
+    const insetX = Math.min(4, spaceX / 2);
+    const insetY = Math.min(4, spaceY / 2);
+    return {
+      x: (position.x - insetX) / Math.max(1, spaceX - insetX * 2),
+      y: (position.y - insetY) / Math.max(1, spaceY - insetY * 2),
+      rotation: position.rotation,
+    };
   }, cardId);
   await card.click();
   const after = await page.evaluate(async (id) => {
     const { appState } = await import("/js/app.js");
-    return appState.currentLevel.placements[id].position;
+    const card = document.querySelector(`[data-card-id="${id}"]`);
+    const surface = card.parentElement;
+    const position = appState.currentLevel.placements[id].position;
+    const spaceX = Math.max(0, surface.clientWidth - card.offsetWidth);
+    const spaceY = Math.max(0, surface.clientHeight - card.offsetHeight);
+    const insetX = Math.min(4, spaceX / 2);
+    const insetY = Math.min(4, spaceY / 2);
+    return {
+      x: (position.x - insetX) / Math.max(1, spaceX - insetX * 2),
+      y: (position.y - insetY) / Math.max(1, spaceY - insetY * 2),
+      rotation: position.rotation,
+    };
   }, cardId);
-  expect(after).toEqual(before);
+  expect(after.x).toBeCloseTo(before.x, 1);
+  expect(after.y).toBeCloseTo(before.y, 1);
+  expect(after.rotation).toBe(before.rotation);
 });
