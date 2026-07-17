@@ -91,6 +91,28 @@ test("cards stay freely placed, bounded, and do not make siblings reflow", async
   expect(placedBox.y + placedBox.height).toBeLessThanOrEqual(zoneAfter.y + zoneAfter.height + 1);
 });
 
+test("a free-positioned card's drag clone remains exactly under the pointer", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLevel(page);
+  const card = page.locator(".card-tray .game-card").first();
+  await card.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const sourceBox = await card.boundingBox();
+  const offset = { x: sourceBox.width / 2, y: sourceBox.height / 2 };
+  const pointer = { x: 215, y: 230 };
+  await page.mouse.move(sourceBox.x + offset.x, sourceBox.y + offset.y);
+  await page.mouse.down();
+  await page.mouse.move(sourceBox.x + offset.x + 14, sourceBox.y + offset.y + 12);
+  await page.mouse.move(pointer.x, pointer.y);
+  const clone = page.locator(".drag-clone");
+  await expect(clone).toHaveCount(1);
+  const cloneBox = await clone.boundingBox();
+  expect(Math.abs(cloneBox.x - (pointer.x - offset.x))).toBeLessThanOrEqual(3);
+  expect(Math.abs(cloneBox.y - (pointer.y - offset.y))).toBeLessThanOrEqual(3);
+  await page.mouse.up();
+  await expect(clone).toHaveCount(0);
+});
+
 test("tap fallback preserves a card's relative physical position while changing its area", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openLevel(page);

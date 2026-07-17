@@ -118,7 +118,13 @@ function beginVisualDrag() {
   clone.removeAttribute("aria-label");
   clone.removeAttribute("id");
   clone.setAttribute("aria-hidden", "true");
-  Object.assign(clone.style, { width: `${drag.width}px`, height: `${drag.height}px` });
+  Object.assign(clone.style, {
+    width: `${drag.width}px`,
+    height: `${drag.height}px`,
+    left: "0px",
+    top: "0px",
+    zIndex: "1000",
+  });
   document.body.append(clone);
   drag.clone = clone;
   scheduleFrame();
