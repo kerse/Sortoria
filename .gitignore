@@ -1,0 +1,9 @@
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+
+# Local development noise
+.DS_Store
+Thumbs.db
+*.log
