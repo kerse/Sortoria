@@ -174,8 +174,12 @@ function renderCard(item, containerId) {
 }
 
 function surfaceHeight(level, containerId) {
-  if (containerId === TRAY_ID) return Math.max(208, Math.ceil(level.cards.length / 2) * 58 + 24);
-  return level.categories.length >= 4 ? 156 : 176;
+  if (containerId === TRAY_ID) {
+    return level.cards.length <= 8
+      ? 174
+      : Math.max(216, Math.ceil(level.cards.length / 3) * 54 + 16);
+  }
+  return level.categories.length >= 4 ? 136 : 120;
 }
 
 function clampRenderedCards() {
@@ -403,7 +407,7 @@ function render() {
   const topbarProgress = document.querySelector("#topbar-progress");
   if (appState.screen === SCREENS.GAME && appState.currentLevel) {
     const level = LEVELS.find((candidate) => candidate.id === appState.currentLevel.levelId);
-    topbarTitle.textContent = `Level ${level.order} · ${level.title}`;
+    topbarTitle.textContent = "Sortwise";
     topbarProgress.textContent = `${countPlacedCards(appState.currentLevel)} / ${level.cards.length}`;
   } else {
     topbarTitle.textContent = "Sortwise";

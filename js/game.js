@@ -10,8 +10,8 @@ function cardHash(cardId) {
 export function createFreePosition(cardId, slot = 0) {
   const hash = cardHash(cardId);
   return {
-    x: 8 + (slot % 2) * 132 + ((hash % 7) - 3),
-    y: 8 + Math.floor(slot / 2) * 58 + (hash % 11),
+    x: 8 + (slot % 3) * 124 + ((hash % 7) - 3),
+    y: 8 + Math.floor(slot / 3) * 54 + (hash % 7),
     rotation: ((hash % 9) - 4) * 0.45,
   };
 }

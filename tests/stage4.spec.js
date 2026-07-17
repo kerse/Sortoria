@@ -68,7 +68,7 @@ test.describe("game screen", () => {
 
   test("renders title, placement progress, zones, tray, and disabled Check", async ({ page }) => {
     await expect(page.getByRole("heading", { name: tutorial.title })).toBeVisible();
-    await expect(page.locator(".brand")).toHaveText(`Level 1 · ${tutorial.title}`);
+    await expect(page.locator(".brand")).toHaveText("Sortwise");
     await expect(page.getByRole("button", { name: "Go back" })).toBeVisible();
     await expect(page.locator("#topbar-progress")).toHaveText("0 / 8");
     await expect(page.locator(".game-zone")).toHaveCount(2);
@@ -122,6 +122,15 @@ test.describe("game screen", () => {
     expect(checkStyle.position).toBe("sticky");
     expect(checkStyle.bottom).toBe("0px");
     expect(checkStyle.paddingBottom).toBeGreaterThanOrEqual(12);
+  });
+
+  test("first level fits a short desktop viewport without vertical scrolling", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const dimensions = await page.evaluate(() => ({
+      client: document.documentElement.clientHeight,
+      scroll: document.documentElement.scrollHeight,
+    }));
+    expect(dimensions.scroll).toBe(dimensions.client);
   });
 
   test("four-zone levels use a two-column grid and collapse on narrow screens", async ({ page }) => {

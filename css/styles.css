@@ -133,6 +133,7 @@ a:focus-visible {
 }
 
 .screen:has(.game-view) {
+  padding-top: clamp(12px, 2vh, 20px);
   padding-bottom: 0;
 }
 
@@ -468,16 +469,25 @@ h2 {
 }
 
 .game-view {
-  min-height: calc(100dvh - 60px - env(safe-area-inset-top) - clamp(16px, 5vh, 44px));
+  min-height: calc(100dvh - 60px - env(safe-area-inset-top) - clamp(12px, 2vh, 20px));
   grid-template-rows: auto auto 1fr auto;
   align-content: stretch;
-  gap: 16px;
+  gap: 10px;
   padding-bottom: 0;
 }
 
 .game-heading {
   display: grid;
-  gap: 7px;
+  gap: 4px;
+}
+
+.game-heading h2 {
+  font-size: clamp(1.5rem, 6.5vw, 1.8rem);
+  line-height: 1.1;
+}
+
+.game-heading .eyebrow {
+  display: none;
 }
 
 .game-heading > p:last-child {
@@ -835,7 +845,7 @@ body:has(.drag-clone) {
 }
 
 @keyframes screen-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
