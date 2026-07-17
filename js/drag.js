@@ -38,17 +38,6 @@ function findDropTarget(x, y) {
   return nearby[0].element;
 }
 
-function insertionIndex(container, x, y, cardId) {
-  const cards = [...container.querySelectorAll(".game-card")].filter((element) => element.dataset.cardId !== cardId);
-  const index = cards.findIndex((element) => {
-    const rect = element.getBoundingClientRect();
-    const centerY = rect.top + rect.height / 2;
-    const centerX = rect.left + rect.width / 2;
-    return y < centerY - 4 || (Math.abs(y - centerY) <= 4 && x < centerX);
-  });
-  return index === -1 ? cards.length : index;
-}
-
 function freeDropPosition(target, current) {
   const surface = target.querySelector(".game-zone__cards, .card-tray__cards");
   if (!surface) return null;
@@ -260,14 +249,13 @@ export function initializeDragAndDrop({ root, getState, getLevel, onDrop }) {
     suppressClickUntil = performance.now() + 500;
     const target = current.overElement;
     const targetId = target?.dataset.containerId ?? null;
-    const targetIndex = target ? insertionIndex(target, current.clientX, current.clientY, current.cardId) : current.state.activeDrag.sourceIndex;
     const targetPosition = target ? freeDropPosition(target, current) : null;
     current.state.cardStatus[current.cardId] = "idle";
     current.state.activeDrag = null;
     const returnRect = current.source.getBoundingClientRect();
     clearDragDom({ keepClone: true });
 
-    if (targetId) onDrop(current.cardId, targetId, targetIndex, targetPosition);
+    if (targetId) onDrop(current.cardId, targetId, targetPosition);
     const destination = targetId
       ? root.querySelector(`[data-card-id="${CSS.escape(current.cardId)}"]`)?.getBoundingClientRect()
       : returnRect;

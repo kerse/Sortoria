@@ -24,20 +24,21 @@ test("game state uses placements as the ordered source of truth", () => {
   expect(canCheck(state)).toBe(false);
 });
 
-test("moveCard supports tray, zones, reordering, and stable indices", () => {
+test("moveCard preserves existing card order while moving independently positioned cards", () => {
   const state = createGameState(tutorial, () => 0);
   const [first, second] = getCardsInContainer(state, TRAY_ID);
+  const trayBefore = structuredClone(state.placements);
 
   expect(moveCard(state, tutorial, first, "food")).toBe(true);
-  expect(moveCard(state, tutorial, second, "food", 0)).toBe(true);
-  expect(getCardsInContainer(state, "food")).toEqual([second, first]);
-  expect(getCardsInContainer(state, TRAY_ID).map((id) => state.placements[id].index)).toEqual([0, 1, 2, 3, 4, 5]);
+  expect(moveCard(state, tutorial, second, "food")).toBe(true);
+  expect(getCardsInContainer(state, "food")).toEqual([first, second]);
+  expect(getCardsInContainer(state, TRAY_ID).every((id) => state.placements[id].index === trayBefore[id].index)).toBe(true);
 
   moveCard(state, tutorial, first, "not_food");
   expect(getCardsInContainer(state, "food")).toEqual([second]);
   expect(getCardsInContainer(state, "not_food")).toEqual([first]);
-  moveCard(state, tutorial, first, TRAY_ID, 0);
-  expect(getCardsInContainer(state, TRAY_ID)[0]).toBe(first);
+  moveCard(state, tutorial, first, TRAY_ID);
+  expect(getCardsInContainer(state, TRAY_ID).at(-1)).toBe(first);
 });
 
 test("moving an error clears stale feedback and completed state blocks moves", () => {

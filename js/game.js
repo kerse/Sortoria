@@ -69,13 +69,7 @@ export function canCheck(state) {
   return state.phase !== "completed" && getCardsInContainer(state, TRAY_ID).length === 0;
 }
 
-function normalizeContainerIndices(state, containerId) {
-  getCardsInContainer(state, containerId).forEach((cardId, index) => {
-    state.placements[cardId].index = index;
-  });
-}
-
-export function moveCard(state, level, cardId, targetContainerId, targetIndex = Number.POSITIVE_INFINITY, targetPosition) {
+export function moveCard(state, level, cardId, targetContainerId, targetPosition) {
   if (state.phase === "completed") return false;
   const placement = state.placements[cardId];
   if (!placement) throw new Error(`Unknown card: ${cardId}`);
@@ -83,21 +77,15 @@ export function moveCard(state, level, cardId, targetContainerId, targetIndex = 
   const validContainers = new Set([TRAY_ID, ...level.categories.map((category) => category.id)]);
   if (!validContainers.has(targetContainerId)) throw new Error(`Unknown container: ${targetContainerId}`);
 
-  const sourceContainerId = placement.containerId;
   const targetCards = getCardsInContainer(state, targetContainerId).filter((id) => id !== cardId);
-  const safeIndex = Number.isFinite(targetIndex)
-    ? Math.max(0, Math.min(Math.trunc(targetIndex), targetCards.length))
-    : targetCards.length;
+  const nextIndex = placement.containerId === targetContainerId
+    ? placement.index
+    : targetCards.reduce((highest, id) => Math.max(highest, state.placements[id].index), -1) + 1;
 
   placement.containerId = targetContainerId;
-  placement.index = safeIndex;
-  placement.position = sanitizePosition(targetPosition, createFreePosition(cardId, safeIndex));
+  placement.index = nextIndex;
+  placement.position = sanitizePosition(targetPosition, createFreePosition(cardId, targetCards.length));
   placement.z = state.nextZ++;
-  targetCards.splice(safeIndex, 0, cardId);
-  targetCards.forEach((id, index) => {
-    state.placements[id].index = index;
-  });
-  if (sourceContainerId !== targetContainerId) normalizeContainerIndices(state, sourceContainerId);
 
   if (!CARD_STATES.has(state.cardStatus[cardId])) state.cardStatus[cardId] = "idle";
   state.cardStatus[cardId] = "idle";

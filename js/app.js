@@ -277,7 +277,7 @@ function cycleCard(cardId) {
   const containers = [TRAY_ID, ...level.categories.map((category) => category.id)];
   const current = state.placements[cardId]?.containerId;
   const next = containers[(containers.indexOf(current) + 1) % containers.length];
-  moveCard(state, level, cardId, next);
+  moveCard(state, level, cardId, next, state.placements[cardId].position);
   render();
 }
 
@@ -455,9 +455,9 @@ initializeDragAndDrop({
   root: screenElement,
   getState: () => appState.screen === SCREENS.GAME ? appState.currentLevel : null,
   getLevel: () => LEVELS.find((level) => level.id === appState.currentLevel?.levelId) ?? null,
-  onDrop: (cardId, containerId, index, position) => {
+  onDrop: (cardId, containerId, position) => {
     const level = LEVELS.find((candidate) => candidate.id === appState.currentLevel?.levelId);
-    if (level && moveCard(appState.currentLevel, level, cardId, containerId, index, position)) render();
+    if (level && moveCard(appState.currentLevel, level, cardId, containerId, position)) render();
   },
 });
 window.addEventListener("resize", clampRenderedCards);
