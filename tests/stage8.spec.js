@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 async function openTutorial(page) {
+  await page.setViewportSize({ width: 390, height: 1100 });
   await page.goto("/");
   await page.getByRole("button", { name: "Start sorting" }).click();
   await page.locator("[data-level-id='edible_or_not']").click();
@@ -64,11 +65,13 @@ test("reduced motion removes tilt and makes CSS feedback effectively instant", a
   await openTutorial(page);
   const source = page.locator("[data-card-id='stone']");
   const target = page.locator("[data-container-id='food']");
+  await source.scrollIntoViewIfNeeded();
   const sourceBox = await source.boundingBox();
   const targetBox = await target.boundingBox();
-  await page.mouse.move(sourceBox.x + 10, sourceBox.y + 10);
+  const sourcePoint = { x: sourceBox.x + sourceBox.width / 2, y: sourceBox.y + sourceBox.height / 2 };
+  await page.mouse.move(sourcePoint.x, sourcePoint.y);
   await page.mouse.down();
-  await page.mouse.move(sourceBox.x + 20, sourceBox.y + 15);
+  await page.mouse.move(sourcePoint.x + 12, sourcePoint.y + 8);
   await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2);
   await expect(page.locator(".drag-clone")).toHaveClass(/drag-clone--reduced/);
   expect(await page.locator(".drag-clone").evaluate((element) => element.style.transform)).not.toContain("rotate");
@@ -89,15 +92,17 @@ test("regular drag has an explicit state, instant tracking, and 140/160ms lift/d
   });
   const source = page.locator("[data-card-id='shoe']");
   const target = page.locator("[data-container-id='food']");
+  await source.scrollIntoViewIfNeeded();
   const sourceBox = await source.boundingBox();
   const targetBox = await target.boundingBox();
   const end = { x: targetBox.x + targetBox.width / 2, y: targetBox.y + targetBox.height / 2 };
-  await page.mouse.move(sourceBox.x + 10, sourceBox.y + 10);
+  const sourcePoint = { x: sourceBox.x + sourceBox.width / 2, y: sourceBox.y + sourceBox.height / 2 };
+  await page.mouse.move(sourcePoint.x, sourcePoint.y);
   await page.mouse.down();
   await expect(source).toHaveClass(/game-card--pressed/);
   expect(await source.evaluate((element) => getComputedStyle(element).transform)).not.toBe("none");
   expect(await source.evaluate((element) => getComputedStyle(element).transitionDuration)).toBe("0s");
-  await page.mouse.move(sourceBox.x + 22, sourceBox.y + 18);
+  await page.mouse.move(sourcePoint.x + 12, sourcePoint.y + 8);
   await page.mouse.move(end.x, end.y);
 
   await expect(source).toHaveClass(/game-card--dragging/);
@@ -109,7 +114,7 @@ test("regular drag has an explicit state, instant tracking, and 140/160ms lift/d
   expect(cloneStyle.transition).toBe("0s");
   expect(cloneStyle.animation).toBe("0.14s");
   const cloneX = Number(cloneStyle.transform.match(/translate3d\(([-\d.]+)px/)[1]);
-  expect(Math.abs(cloneX - (end.x - 10))).toBeLessThanOrEqual(1);
+  expect(Math.abs(cloneX - (end.x - sourceBox.width / 2))).toBeLessThanOrEqual(1);
 
   await page.mouse.up();
   const dropDurations = await page.evaluate(() => window.__sortwiseAnimationDurations);

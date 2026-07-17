@@ -49,6 +49,22 @@ function insertionIndex(container, x, y, cardId) {
   return index === -1 ? cards.length : index;
 }
 
+function freeDropPosition(target, current) {
+  const surface = target.querySelector(".game-zone__cards, .card-tray__cards");
+  if (!surface) return null;
+  const rect = surface.getBoundingClientRect();
+  const insetX = Math.min(4, Math.max(0, (rect.width - current.width) / 2));
+  const insetY = Math.min(4, Math.max(0, (rect.height - current.height) / 2));
+  const maxX = Math.max(insetX, rect.width - current.width - insetX);
+  const maxY = Math.max(insetY, rect.height - current.height - insetY);
+  const prior = current.state.placements[current.cardId].position;
+  return {
+    x: Math.max(insetX, Math.min(current.clientX - rect.left - current.offsetX, maxX)),
+    y: Math.max(insetY, Math.min(current.clientY - rect.top - current.offsetY, maxY)),
+    rotation: prior.rotation,
+  };
+}
+
 function setDropTarget(target) {
   const previous = drag?.overElement;
   if (previous === target) return;
@@ -130,6 +146,7 @@ function clearDragDom({ keepClone = false } = {}) {
     drag.source.style.removeProperty("width");
     drag.source.style.removeProperty("height");
     drag.source.style.removeProperty("flex");
+    if (drag.state?.placements?.[drag.cardId]) drag.source.style.zIndex = drag.state.placements[drag.cardId].z;
   }
   if (!keepClone) drag?.clone?.remove();
 }
@@ -175,6 +192,7 @@ export function initializeDragAndDrop({ root, getState, getLevel, onDrop }) {
 
     const rect = source.getBoundingClientRect();
     const placement = state.placements[source.dataset.cardId];
+    source.style.zIndex = state.nextZ;
     source.setPointerCapture(event.pointerId);
     source.classList.add("game-card--pressed");
     state.activeDrag = {
@@ -243,12 +261,13 @@ export function initializeDragAndDrop({ root, getState, getLevel, onDrop }) {
     const target = current.overElement;
     const targetId = target?.dataset.containerId ?? null;
     const targetIndex = target ? insertionIndex(target, current.clientX, current.clientY, current.cardId) : current.state.activeDrag.sourceIndex;
+    const targetPosition = target ? freeDropPosition(target, current) : null;
     current.state.cardStatus[current.cardId] = "idle";
     current.state.activeDrag = null;
     const returnRect = current.source.getBoundingClientRect();
     clearDragDom({ keepClone: true });
 
-    if (targetId) onDrop(current.cardId, targetId, targetIndex);
+    if (targetId) onDrop(current.cardId, targetId, targetIndex, targetPosition);
     const destination = targetId
       ? root.querySelector(`[data-card-id="${CSS.escape(current.cardId)}"]`)?.getBoundingClientRect()
       : returnRect;

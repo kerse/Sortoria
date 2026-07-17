@@ -150,10 +150,12 @@ test.describe("Stage 9 mobile acceptance", () => {
     await touchDrag(client, page, page.locator(`[data-card-id='${secondId}']`), { x: 8, y: 20 }, { steps: 5, stepDelay: 5 });
     await expect(page.locator(`[data-container-id='${originalContainer}'] [data-card-id='${secondId}']`)).toHaveCount(1);
 
-    const trackingCard = page.locator(`[data-card-id='${secondId}']`);
+    const trackingCard = page.locator(`[data-card-id='${firstId}']`);
     const trackingBox = await trackingCard.boundingBox();
-    const startX = trackingBox.x + 9;
-    const startY = trackingBox.y + 13;
+    const offsetX = trackingBox.width / 2;
+    const offsetY = trackingBox.height / 2;
+    const startX = trackingBox.x + offsetX;
+    const startY = trackingBox.y + offsetY;
     const moveX = 260;
     const moveY = 260;
     const point = (x, y) => [{ x, y, id: 7, radiusX: 8, radiusY: 8, force: 1 }];
@@ -165,8 +167,8 @@ test.describe("Stage 9 mobile acceptance", () => {
       const match = element.style.transform.match(/translate3d\(([-\d.]+)px, ([-\d.]+)px/);
       return { left: Number(match?.[1]), top: Number(match?.[2]), transition: getComputedStyle(element).transitionDuration };
     });
-    expect(tracking.left).toBeCloseTo(moveX - 9, 0);
-    expect(tracking.top).toBeCloseTo(moveY - 13, 0);
+    expect(tracking.left).toBeCloseTo(moveX - offsetX, 0);
+    expect(tracking.top).toBeCloseTo(moveY - offsetY, 0);
     const trackingTransitionSeconds = tracking.transition.endsWith("ms")
       ? Number.parseFloat(tracking.transition) / 1000
       : Number.parseFloat(tracking.transition);

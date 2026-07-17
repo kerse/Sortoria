@@ -3,6 +3,28 @@ import { getShuffledCards } from "./levels.js";
 const TRAY_ID = "tray";
 const CARD_STATES = new Set(["idle", "dragging", "correct", "error"]);
 
+function cardHash(cardId) {
+  return [...cardId].reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0, 7);
+}
+
+export function createFreePosition(cardId, slot = 0) {
+  const hash = cardHash(cardId);
+  return {
+    x: 8 + (slot % 2) * 132 + ((hash % 7) - 3),
+    y: 8 + Math.floor(slot / 2) * 58 + (hash % 11),
+    rotation: ((hash % 9) - 4) * 0.45,
+  };
+}
+
+function sanitizePosition(position, fallback) {
+  const source = position && typeof position === "object" ? position : fallback;
+  return {
+    x: Number.isFinite(source.x) ? Math.max(0, source.x) : fallback.x,
+    y: Number.isFinite(source.y) ? Math.max(0, source.y) : fallback.y,
+    rotation: Number.isFinite(source.rotation) ? Math.max(-4, Math.min(4, source.rotation)) : fallback.rotation,
+  };
+}
+
 export function createGameState(level, random = Math.random) {
   if (!level) throw new Error("A level is required to create game state");
   const cards = getShuffledCards(level, random);
@@ -10,7 +32,12 @@ export function createGameState(level, random = Math.random) {
   const cardStatus = {};
 
   cards.forEach((item, index) => {
-    placements[item.id] = { containerId: TRAY_ID, index };
+    placements[item.id] = {
+      containerId: TRAY_ID,
+      index,
+      position: createFreePosition(item.id, index),
+      z: index + 1,
+    };
     cardStatus[item.id] = "idle";
   });
 
@@ -21,6 +48,7 @@ export function createGameState(level, random = Math.random) {
     placements,
     cardStatus,
     activeDrag: null,
+    nextZ: cards.length + 1,
     lastCheck: { errorCardIds: [], correctCardIds: [] },
     result: null,
   };
@@ -47,7 +75,7 @@ function normalizeContainerIndices(state, containerId) {
   });
 }
 
-export function moveCard(state, level, cardId, targetContainerId, targetIndex = Number.POSITIVE_INFINITY) {
+export function moveCard(state, level, cardId, targetContainerId, targetIndex = Number.POSITIVE_INFINITY, targetPosition) {
   if (state.phase === "completed") return false;
   const placement = state.placements[cardId];
   if (!placement) throw new Error(`Unknown card: ${cardId}`);
@@ -63,6 +91,8 @@ export function moveCard(state, level, cardId, targetContainerId, targetIndex = 
 
   placement.containerId = targetContainerId;
   placement.index = safeIndex;
+  placement.position = sanitizePosition(targetPosition, createFreePosition(cardId, safeIndex));
+  placement.z = state.nextZ++;
   targetCards.splice(safeIndex, 0, cardId);
   targetCards.forEach((id, index) => {
     state.placements[id].index = index;

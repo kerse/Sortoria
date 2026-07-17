@@ -14,7 +14,12 @@ test("game state uses placements as the ordered source of truth", () => {
   expect(state.activeDrag).toBeNull();
   expect(Object.keys(state.placements).sort()).toEqual([...cardIds].sort());
   expect(getCardsInContainer(state, TRAY_ID)).toHaveLength(tutorial.cards.length);
-  expect(Object.values(state.placements).every((placement) => Object.keys(placement).sort().join(",") === "containerId,index")).toBe(true);
+  expect(Object.values(state.placements).every((placement) => (
+    Object.keys(placement).sort().join(",") === "containerId,index,position,z"
+    && Number.isFinite(placement.position.x)
+    && Number.isFinite(placement.position.y)
+    && Number.isFinite(placement.position.rotation)
+  ))).toBe(true);
   expect(Object.values(state.cardStatus).every((status) => status === "idle")).toBe(true);
   expect(canCheck(state)).toBe(false);
 });

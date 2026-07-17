@@ -156,6 +156,8 @@ function startLevel(levelId) {
 function renderCard(item, containerId) {
   const state = appState.currentLevel;
   const status = state.cardStatus[item.id] ?? "idle";
+  const placement = state.placements[item.id];
+  const position = placement.position;
   const placedClass = containerId === TRAY_ID ? "" : " game-card--placed";
   const statusText = status === "error" ? ", needs another place" : status === "correct" ? ", correct" : "";
   const statusMark = status === "error" ? "!" : status === "correct" ? "✓" : "";
@@ -165,9 +167,33 @@ function renderCard(item, containerId) {
       type="button"
       data-action="cycle-card"
       data-card-id="${item.id}"
+      style="left:${position.x}px;top:${position.y}px;z-index:${placement.z};--card-rotation:${position.rotation}deg"
       aria-label="${item.title}${statusText}, in ${containerId === TRAY_ID ? "card tray" : containerId.replaceAll("_", " ")}. Move to next area."
     ><span class="game-card__title">${item.shortTitle}</span>${statusMark ? `<span class="card-state-mark" aria-hidden="true">${statusMark}</span>` : ""}</button>
   `;
+}
+
+function surfaceHeight(level, containerId) {
+  if (containerId === TRAY_ID) return Math.max(208, Math.ceil(level.cards.length / 2) * 58 + 24);
+  return level.categories.length >= 4 ? 156 : 176;
+}
+
+function clampRenderedCards() {
+  const state = appState.currentLevel;
+  if (!state) return;
+  for (const card of screenElement.querySelectorAll(".game-card")) {
+    const surface = card.parentElement;
+    const placement = state.placements[card.dataset.cardId];
+    if (!surface || !placement) continue;
+    const insetX = Math.min(4, Math.max(0, (surface.clientWidth - card.offsetWidth) / 2));
+    const insetY = Math.min(4, Math.max(0, (surface.clientHeight - card.offsetHeight) / 2));
+    const maxX = Math.max(insetX, surface.clientWidth - card.offsetWidth - insetX);
+    const maxY = Math.max(insetY, surface.clientHeight - card.offsetHeight - insetY);
+    placement.position.x = Math.max(insetX, Math.min(placement.position.x, maxX));
+    placement.position.y = Math.max(insetY, Math.min(placement.position.y, maxY));
+    card.style.left = `${placement.position.x}px`;
+    card.style.top = `${placement.position.y}px`;
+  }
 }
 
 function renderGame() {
@@ -206,7 +232,7 @@ function renderGame() {
           <h3 id="zone-${category.id}">${category.title}</h3>
           <span>${cardIds.length}</span>
         </header>
-        <div class="game-zone__cards">
+        <div class="game-zone__cards" style="--card-surface-height:${surfaceHeight(level, category.id)}px">
           ${cardIds.map((cardId) => renderCard(cardsById.get(cardId), category.id)).join("")}
         </div>
       </section>
@@ -232,7 +258,7 @@ function renderGame() {
           <h3 id="tray-title">Cards</h3>
           <span>${trayCards.length} left</span>
         </header>
-        <div class="card-tray__cards">
+        <div class="card-tray__cards" style="--card-surface-height:${surfaceHeight(level, TRAY_ID)}px">
           ${trayCards.map((cardId) => renderCard(cardsById.get(cardId), TRAY_ID)).join("")}
         </div>
       </section>
@@ -361,6 +387,7 @@ function render() {
     topbarProgress.textContent = "";
   }
   screenElement.focus({ preventScroll: true });
+  clampRenderedCards();
   if (appState.animateNextRender) {
     screenElement.querySelector(".screen-view")?.addEventListener("animationend", () => {
       appShell.classList.remove("is-screen-transitioning");
@@ -428,11 +455,12 @@ initializeDragAndDrop({
   root: screenElement,
   getState: () => appState.screen === SCREENS.GAME ? appState.currentLevel : null,
   getLevel: () => LEVELS.find((level) => level.id === appState.currentLevel?.levelId) ?? null,
-  onDrop: (cardId, containerId, index) => {
+  onDrop: (cardId, containerId, index, position) => {
     const level = LEVELS.find((candidate) => candidate.id === appState.currentLevel?.levelId);
-    if (level && moveCard(appState.currentLevel, level, cardId, containerId, index)) render();
+    if (level && moveCard(appState.currentLevel, level, cardId, containerId, index, position)) render();
   },
 });
+window.addEventListener("resize", clampRenderedCards);
 render();
 
 export { SCREENS, appState, getLevelStatus, navigate, render };
