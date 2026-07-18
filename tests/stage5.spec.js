@@ -8,6 +8,7 @@ async function openTutorial(page) {
 }
 
 async function dragFromTo(page, source, target, { release = true, settleMs = 40 } = {}) {
+  await source.evaluate((element) => { element.style.zIndex = "999"; });
   const sourceBox = await source.boundingBox();
   const targetBox = await target.boundingBox();
   const start = { x: sourceBox.x + sourceBox.width / 2, y: sourceBox.y + sourceBox.height / 2 };
@@ -25,13 +26,14 @@ test.beforeEach(async ({ page }) => {
   await openTutorial(page);
 });
 
-test("pointer drag creates a fixed clone, placeholder, capture state, and target highlight", async ({ page }) => {
-  const source = page.locator("[data-container-id='tray'] .game-card").first();
+test("pointer drag creates a fixed clone, hides its source, captures state, and highlights the target", async ({ page }) => {
+  const source = page.locator("[data-card-id='rice']");
   const target = page.locator("[data-container-id='food']");
   await dragFromTo(page, source, target, { release: false });
 
   await expect(page.locator(".drag-clone")).toHaveCount(1);
   await expect(source).toHaveClass(/is-drag-placeholder/);
+  await expect(source).toHaveCSS("opacity", "0");
   await expect(target).toHaveClass(/is-drop-target/);
   const dragState = await page.evaluate(async () => (await import("/js/app.js")).appState.currentLevel.activeDrag);
   expect(dragState).toMatchObject({

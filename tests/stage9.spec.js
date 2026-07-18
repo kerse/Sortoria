@@ -22,6 +22,7 @@ async function placeEveryCardCorrectly(page) {
 
 async function touchDrag(client, page, source, target, { steps = 4, stepDelay = 12 } = {}) {
   await source.scrollIntoViewIfNeeded();
+  await source.evaluate((element) => { element.style.zIndex = "999"; });
   const sourceBox = await source.boundingBox();
   const targetBox = typeof target === "object" && "x" in target ? target : await target.boundingBox();
   const start = { x: sourceBox.x + sourceBox.width / 2, y: sourceBox.y + sourceBox.height / 2 };
@@ -245,7 +246,7 @@ test.describe("Stage 9 mobile acceptance", () => {
     const client = await page.context().newCDPSession(page);
 
     const trayCard = page.locator(".card-tray .game-card").first();
-    await trayCard.click();
+    await touchDrag(client, page, trayCard, page.locator("[data-container-id='mammals']"));
     await page.evaluate(() => scrollTo(0, 0));
     const placedCard = page.locator(".game-zone .game-card").first();
     const placedBox = await placedCard.boundingBox();
@@ -291,7 +292,7 @@ test.describe("Stage 9 mobile acceptance", () => {
       outline: getComputedStyle(element).outlineStyle,
     }));
     expect(focusState).toEqual({ visible: true, outline: "solid" });
-    await card.click();
+    await card.press("Enter");
     await expect(page.locator("#check-hint")).toContainText(/Place all cards|All cards placed/);
     const animationDuration = await page.locator(".screen-view").evaluate((element) => getComputedStyle(element).animationDuration);
     const durationInSeconds = animationDuration.endsWith("ms")

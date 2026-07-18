@@ -7,30 +7,22 @@ function cardHash(cardId) {
   return [...cardId].reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0, 7);
 }
 
-export function createFreePosition(cardId, slot = 0, shape = "rectangle") {
-  const hash = cardHash(cardId);
-  const portrait = shape === "portrait";
-  const flag = shape === "flag";
-  if (portrait || flag) {
-    const narrowScreen = typeof window !== "undefined" && window.innerWidth <= 370;
-    const columns = 4;
-    const columnGap = narrowScreen ? 73 : 82;
-    const rowGap = portrait ? (narrowScreen ? 69 : 82) : (narrowScreen ? 60 : 64);
-    const jitterX = (hash % 11) - 5;
-    const jitterY = ((hash >>> 3) % 11) - 5;
-    return {
-      x: 7 + (slot % columns) * columnGap + jitterX,
-      y: 8 + Math.floor(slot / columns) * rowGap + jitterY,
-      rotation: ((hash % 11) - 5) * (portrait ? 0.5 : 0.28),
-    };
-  }
-  const columns = portrait || flag ? 2 : 3;
-  const columnGap = portrait ? 132 : 124;
-  const rowGap = portrait ? 124 : flag ? 112 : 54;
+function seededUnit(seed) {
+  let value = seed >>> 0;
+  value = Math.imul(value ^ (value >>> 16), 0x21f0aaad);
+  value = Math.imul(value ^ (value >>> 15), 0x735a2d97);
+  return ((value ^ (value >>> 15)) >>> 0) / 0x1_0000_0000;
+}
+
+export function createFreePosition(cardId, slot = 0, shape = "rectangle", layoutSeed = 0) {
+  const hash = cardHash(cardId) ^ Math.imul(layoutSeed >>> 0, 0x9e3779b1);
+  const rotationRange = shape === "portrait" ? 2.5 : shape === "flag" ? 1.4 : 3;
   return {
-    x: 8 + (slot % columns) * columnGap + ((hash % 7) - 3),
-    y: 8 + Math.floor(slot / columns) * rowGap + (hash % 7),
-    rotation: flag ? 0 : ((hash % 9) - 4) * 0.45,
+    // x and y are ratios until the first render measures the real card surface.
+    x: seededUnit(hash ^ 0x68bc21eb),
+    y: seededUnit(hash ^ 0x02e5be93),
+    rotation: (seededUnit(hash ^ 0x1b56c4e9) * 2 - 1) * rotationRange,
+    initial: true,
   };
 }
 
@@ -40,12 +32,14 @@ function sanitizePosition(position, fallback) {
     x: Number.isFinite(source.x) ? Math.max(0, source.x) : fallback.x,
     y: Number.isFinite(source.y) ? Math.max(0, source.y) : fallback.y,
     rotation: Number.isFinite(source.rotation) ? Math.max(-4, Math.min(4, source.rotation)) : fallback.rotation,
+    ...(source.initial === true ? { initial: true } : {}),
   };
 }
 
 export function createGameState(level, random = Math.random) {
   if (!level) throw new Error("A level is required to create game state");
   const cards = getShuffledCards(level, random);
+  const layoutSeed = Math.floor(random() * 0x1_0000_0000);
   const placements = {};
   const cardStatus = {};
 
@@ -53,7 +47,7 @@ export function createGameState(level, random = Math.random) {
     placements[item.id] = {
       containerId: TRAY_ID,
       index,
-      position: createFreePosition(item.id, index, item.shape),
+      position: createFreePosition(item.id, index, item.shape, layoutSeed),
       z: index + 1,
     };
     cardStatus[item.id] = "idle";

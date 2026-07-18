@@ -549,6 +549,11 @@ h2 {
     linear-gradient(135deg, rgb(255 255 255 / 2%), rgb(0 0 0 / 4%));
 }
 
+.card-tray__cards {
+  min-height: 0;
+  height: 100%;
+}
+
 .game-card {
   position: absolute;
   left: 0;
@@ -774,7 +779,7 @@ h2 {
 }
 
 .game-card.is-drag-placeholder {
-  opacity: 0.22;
+  opacity: 0;
   box-shadow: none;
 }
 
@@ -842,6 +847,8 @@ body:has(.drag-clone) {
 }
 
 .card-tray {
+  display: grid;
+  grid-template-rows: auto minmax(var(--card-surface-height, 176px), 1fr);
   min-height: 150px;
   padding: 12px;
   border-radius: var(--radius-md) var(--radius-md) 0 0;

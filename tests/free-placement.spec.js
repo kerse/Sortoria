@@ -23,6 +23,7 @@ async function openVisualDeck(page, levelId = "rulers_by_fate") {
 }
 
 async function dragTo(page, source, point) {
+  await source.evaluate((element) => { element.style.zIndex = "999"; });
   const box = await source.boundingBox();
   await page.mouse.move(box.x + 12, box.y + 12);
   await page.mouse.down();
@@ -103,6 +104,22 @@ test("cards stay freely placed, bounded, and do not make siblings reflow", async
   expect(placedBox.y + placedBox.height).toBeLessThanOrEqual(zoneAfter.y + zoneAfter.height + 1);
 });
 
+test("the entire visible tray is a drop surface, including its lower free area", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLevel(page);
+  const tray = page.locator(".card-tray");
+  const surface = page.locator(".card-tray__cards");
+  const card = page.locator("[data-card-id='apple']");
+  const trayBox = await tray.boundingBox();
+  const surfaceBox = await surface.boundingBox();
+  expect(trayBox.y + trayBox.height - (surfaceBox.y + surfaceBox.height)).toBeLessThanOrEqual(12.5);
+
+  await dragTo(page, card, { x: surfaceBox.x + surfaceBox.width / 2, y: surfaceBox.y + surfaceBox.height - 3 });
+  const moved = page.locator("[data-card-id='apple']");
+  const movedBox = await moved.boundingBox();
+  expect(movedBox.y + movedBox.height).toBeGreaterThan(surfaceBox.y + surfaceBox.height - 80);
+});
+
 test("visual decks begin as a compact scattered tabletop without page scrolling", async ({ page }) => {
   for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {
     await page.setViewportSize(viewport);
@@ -140,6 +157,7 @@ test("a free-positioned card's drag clone remains exactly under the pointer", as
   await openLevel(page);
   const card = page.locator(".card-tray .game-card").first();
   await card.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  await card.evaluate((element) => { element.style.zIndex = "999"; });
   const sourceBox = await card.boundingBox();
   const offset = { x: sourceBox.width / 2, y: sourceBox.height / 2 };
   const pointer = { x: 215, y: 230 };
@@ -156,7 +174,30 @@ test("a free-positioned card's drag clone remains exactly under the pointer", as
   await expect(clone).toHaveCount(0);
 });
 
-test("tap fallback preserves a card's relative physical position while changing its area", async ({ page }) => {
+test("a portrait drag clone keeps the source card's border-box dimensions", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openVisualDeck(page);
+  const source = page.locator("[data-card-id='richard_iii']");
+  await source.evaluate((element) => { element.style.zIndex = "999"; });
+  const sourceBox = await source.boundingBox();
+  await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(sourceBox.x + sourceBox.width / 2 + 12, sourceBox.y + sourceBox.height / 2 + 12);
+
+  const dimensions = await page.evaluate(() => {
+    const sourceCard = document.querySelector("[data-card-id='richard_iii']");
+    const clone = document.querySelector(".drag-clone");
+    return {
+      source: { width: sourceCard.offsetWidth, height: sourceCard.offsetHeight },
+      clone: { width: clone.offsetWidth, height: clone.offsetHeight },
+    };
+  });
+  expect(dimensions.clone).toEqual(dimensions.source);
+  await page.mouse.up();
+  await expect(page.locator(".drag-clone")).toHaveCount(0);
+});
+
+test("a tap leaves a free-positioned card in place", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openLevel(page);
   const cardId = await page.evaluate(async () => {
@@ -169,36 +210,35 @@ test("tap fallback preserves a card's relative physical position while changing 
   await card.scrollIntoViewIfNeeded();
   const before = await page.evaluate(async (id) => {
     const { appState } = await import("/js/app.js");
-    const card = document.querySelector(`[data-card-id="${id}"]`);
-    const surface = card.parentElement;
-    const position = appState.currentLevel.placements[id].position;
-    const spaceX = Math.max(0, surface.clientWidth - card.offsetWidth);
-    const spaceY = Math.max(0, surface.clientHeight - card.offsetHeight);
-    const insetX = Math.min(4, spaceX / 2);
-    const insetY = Math.min(4, spaceY / 2);
-    return {
-      x: (position.x - insetX) / Math.max(1, spaceX - insetX * 2),
-      y: (position.y - insetY) / Math.max(1, spaceY - insetY * 2),
-      rotation: position.rotation,
-    };
+    return structuredClone(appState.currentLevel.placements[id]);
   }, cardId);
   await card.click();
   const after = await page.evaluate(async (id) => {
     const { appState } = await import("/js/app.js");
-    const card = document.querySelector(`[data-card-id="${id}"]`);
-    const surface = card.parentElement;
-    const position = appState.currentLevel.placements[id].position;
-    const spaceX = Math.max(0, surface.clientWidth - card.offsetWidth);
-    const spaceY = Math.max(0, surface.clientHeight - card.offsetHeight);
-    const insetX = Math.min(4, spaceX / 2);
-    const insetY = Math.min(4, spaceY / 2);
-    return {
-      x: (position.x - insetX) / Math.max(1, spaceX - insetX * 2),
-      y: (position.y - insetY) / Math.max(1, spaceY - insetY * 2),
-      rotation: position.rotation,
-    };
+    return appState.currentLevel.placements[id];
   }, cardId);
-  expect(after.x).toBeCloseTo(before.x, 1);
-  expect(after.y).toBeCloseTo(before.y, 1);
-  expect(after.rotation).toBe(before.rotation);
+  expect(after).toEqual(before);
+});
+
+test("a new game scatters cards from a seed while a rerender preserves the measured positions", async ({ page }) => {
+  await openLevel(page);
+  const layouts = await page.evaluate(async () => {
+    const { createGameState } = await import("/js/game.js");
+    const { LEVELS } = await import("/js/levels.js");
+    const level = LEVELS[1];
+    const seeded = (value) => () => value;
+    const first = createGameState(level, seeded(0.1));
+    const second = createGameState(level, seeded(0.9));
+    return {
+      first: Object.fromEntries(Object.entries(first.placements).map(([id, placement]) => [id, placement.position])),
+      second: Object.fromEntries(Object.entries(second.placements).map(([id, placement]) => [id, placement.position])),
+    };
+  });
+  expect(layouts.first).not.toEqual(layouts.second);
+  expect(new Set(Object.values(layouts.first).map((position) => `${position.x}:${position.y}`)).size).toBeGreaterThan(8);
+
+  const before = await page.evaluate(async () => structuredClone((await import("/js/app.js")).appState.currentLevel.placements));
+  await page.evaluate(async () => (await import("/js/app.js")).render());
+  const after = await page.evaluate(async () => (await import("/js/app.js")).appState.currentLevel.placements);
+  expect(after).toEqual(before);
 });

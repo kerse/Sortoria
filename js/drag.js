@@ -110,6 +110,7 @@ function beginVisualDrag() {
   });
 
   const clone = drag.source.cloneNode(true);
+  const sourceStyle = getComputedStyle(drag.source);
   clone.classList.remove("is-drag-placeholder");
   clone.classList.add("drag-clone");
   if (prefersReducedMotion()) clone.classList.add("drag-clone--reduced");
@@ -121,6 +122,10 @@ function beginVisualDrag() {
   Object.assign(clone.style, {
     width: `${drag.width}px`,
     height: `${drag.height}px`,
+    minWidth: `${drag.width}px`,
+    minHeight: `${drag.height}px`,
+    gridTemplateRows: sourceStyle.gridTemplateRows,
+    borderRadius: sourceStyle.borderRadius,
     left: "0px",
     top: "0px",
     zIndex: "1000",
@@ -195,8 +200,8 @@ export function initializeDragAndDrop({ root, getState, getLevel, onDrop }) {
       cardId: source.dataset.cardId,
       sourceContainerId: placement.containerId,
       sourceIndex: placement.index,
-      width: rect.width,
-      height: rect.height,
+      width: source.offsetWidth,
+      height: source.offsetHeight,
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
       overContainerId: null,
@@ -214,8 +219,8 @@ export function initializeDragAndDrop({ root, getState, getLevel, onDrop }) {
       clientY: event.clientY,
       offsetX: event.clientX - rect.left,
       offsetY: event.clientY - rect.top,
-      width: rect.width,
-      height: rect.height,
+      width: source.offsetWidth,
+      height: source.offsetHeight,
       originRect: rect,
       started: false,
       clone: null,

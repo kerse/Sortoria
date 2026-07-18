@@ -172,7 +172,7 @@ function renderCard(item, containerId) {
       data-card-shape="${item.shape}"
       data-card-has-mask="${Boolean(item.image?.maskSrc)}"
       style="left:${position.x}px;top:${position.y}px;z-index:${placement.z};--card-rotation:${position.rotation}deg;${maskStyle}"
-      aria-label="${item.title}${statusText}, in ${containerId === TRAY_ID ? "card tray" : containerId.replaceAll("_", " ")}. Move to next area."
+      aria-label="${item.title}${statusText}, in ${containerId === TRAY_ID ? "card tray" : containerId.replaceAll("_", " ")}. Drag to move; press Enter to move to the next area."
     >${renderCardVisual(item)}<span class="game-card__title">${item.shortTitle}</span>${statusMark ? `<span class="card-state-mark" aria-hidden="true">${statusMark}</span>` : ""}</button>
   `;
 }
@@ -209,6 +209,11 @@ function clampRenderedCards() {
     const insetY = Math.min(4, Math.max(0, (surface.clientHeight - card.offsetHeight) / 2));
     const maxX = Math.max(insetX, surface.clientWidth - card.offsetWidth - insetX);
     const maxY = Math.max(insetY, surface.clientHeight - card.offsetHeight - insetY);
+    if (placement.position.initial) {
+      placement.position.x = insetX + placement.position.x * (maxX - insetX);
+      placement.position.y = insetY + placement.position.y * (maxY - insetY);
+      delete placement.position.initial;
+    }
     placement.position.x = Math.max(insetX, Math.min(placement.position.x, maxX));
     placement.position.y = Math.max(insetY, Math.min(placement.position.y, maxY));
     card.style.left = `${placement.position.x}px`;
@@ -274,12 +279,12 @@ function renderGame() {
         <p>${level.subtitle}</p>
       </div>
       <div class="game-zones" data-zone-count="${level.categories.length}">${zones}</div>
-      <section class="card-tray" data-container-id="${TRAY_ID}" aria-labelledby="tray-title">
+      <section class="card-tray" data-container-id="${TRAY_ID}" aria-labelledby="tray-title" style="--card-surface-height:${surfaceHeight(level, TRAY_ID)}px">
         <header class="card-tray__header">
           <h3 id="tray-title">Cards</h3>
           <span>${trayCards.length} left</span>
         </header>
-        <div class="card-tray__cards" style="--card-surface-height:${surfaceHeight(level, TRAY_ID)}px">
+        <div class="card-tray__cards">
           ${trayCards.map((cardId) => renderCard(cardsById.get(cardId), TRAY_ID)).join("")}
         </div>
       </section>
@@ -443,6 +448,7 @@ function render() {
 document.addEventListener("click", (event) => {
   const actionTarget = event.target.closest("[data-action]");
   if (!actionTarget) return;
+  if (actionTarget.dataset.action === "cycle-card" && event.detail !== 0) return;
 
   event.preventDefault();
   const actions = {

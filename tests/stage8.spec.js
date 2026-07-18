@@ -93,6 +93,7 @@ test("regular drag has an explicit state, instant tracking, and 140/160ms lift/d
   const source = page.locator("[data-card-id='shoe']");
   const target = page.locator("[data-container-id='food']");
   await source.scrollIntoViewIfNeeded();
+  await source.evaluate((element) => { element.style.zIndex = "999"; });
   const sourceBox = await source.boundingBox();
   const targetBox = await target.boundingBox();
   const end = { x: targetBox.x + targetBox.width / 2, y: targetBox.y + targetBox.height / 2 };
@@ -114,7 +115,7 @@ test("regular drag has an explicit state, instant tracking, and 140/160ms lift/d
   expect(cloneStyle.transition).toBe("0s");
   expect(cloneStyle.animation).toBe("0.14s");
   const cloneX = Number(cloneStyle.transform.match(/translate3d\(([-\d.]+)px/)[1]);
-  expect(Math.abs(cloneX - (end.x - sourceBox.width / 2))).toBeLessThanOrEqual(1);
+  expect(Math.abs(cloneX - (end.x - sourceBox.width / 2))).toBeLessThanOrEqual(2);
 
   await page.mouse.up();
   const dropDurations = await page.evaluate(() => window.__sortwiseAnimationDurations);

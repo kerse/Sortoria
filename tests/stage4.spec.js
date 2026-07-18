@@ -77,17 +77,20 @@ test.describe("game screen", () => {
     await expect(page.locator("#check-hint")).toHaveText("Place all cards");
   });
 
-  test("rerender preserves shuffled order and state while tap fallback moves cards", async ({ page }) => {
+  test("rerender preserves shuffled order and an ordinary click does not move a card", async ({ page }) => {
     const initialOrder = await page.locator("[data-container-id='tray'] .game-card").evaluateAll((elements) => elements.map((element) => element.dataset.cardId));
     await page.evaluate(async () => (await import("/js/app.js")).render());
     expect(await page.locator("[data-container-id='tray'] .game-card").evaluateAll((elements) => elements.map((element) => element.dataset.cardId))).toEqual(initialOrder);
 
     const firstCard = page.locator(`[data-card-id='${initialOrder[0]}']`);
+    const placementBefore = await page.evaluate(async (cardId) => structuredClone((await import("/js/app.js")).appState.currentLevel.placements[cardId]), initialOrder[0]);
+    await firstCard.evaluate((element) => { element.style.zIndex = "999"; });
     await firstCard.click();
-    await expect(page.locator("#topbar-progress")).toHaveText("1 / 8");
-    await expect(page.locator("[data-container-id='food'] .game-card")).toHaveCount(1);
+    await expect(page.locator("#topbar-progress")).toHaveText("0 / 8");
+    await expect(page.locator("[data-container-id='food'] .game-card")).toHaveCount(0);
+    expect(await page.evaluate(async (cardId) => (await import("/js/app.js")).appState.currentLevel.placements[cardId], initialOrder[0])).toEqual(placementBefore);
     await page.evaluate(async () => (await import("/js/app.js")).render());
-    await expect(page.locator(`[data-container-id='food'] [data-card-id='${initialOrder[0]}']`)).toBeVisible();
+    await expect(page.locator(`[data-container-id='tray'] [data-card-id='${initialOrder[0]}']`)).toBeVisible();
   });
 
   test("Check enables only after every card leaves the tray", async ({ page }) => {
