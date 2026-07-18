@@ -6,7 +6,7 @@ const FLAG_SOURCES = Object.freeze({
 });
 
 function assetUrl(path) {
-  return path.replace(/^\.\//, "/");
+  return new URL(path, document.baseURI).href;
 }
 
 function renderFlag(cardId) {

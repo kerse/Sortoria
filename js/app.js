@@ -159,7 +159,7 @@ function renderCard(item, containerId) {
   const status = state.cardStatus[item.id] ?? "idle";
   const placement = state.placements[item.id];
   const position = placement.position;
-  const maskStyle = item.image?.maskSrc ? `--card-mask:url('${item.image.maskSrc.replace(/^\.\//, "/")}');` : "";
+  const maskStyle = item.image?.maskSrc ? `--card-mask:url('${new URL(item.image.maskSrc, document.baseURI).href}');` : "";
   const placedClass = containerId === TRAY_ID ? "" : " game-card--placed";
   const statusText = status === "error" ? ", needs another place" : status === "correct" ? ", correct" : "";
   const statusMark = status === "error" ? "!" : status === "correct" ? "✓" : "";
@@ -500,4 +500,4 @@ initializeDragAndDrop({
 window.addEventListener("resize", clampRenderedCards);
 render();
 
-export { SCREENS, appState, getLevelStatus, navigate, render };
+export { SCREENS, appState, getLevelStatus, navigate, render, renderCard };

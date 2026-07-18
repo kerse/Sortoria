@@ -45,17 +45,47 @@ test("ruler cards render local portrait sprites while keeping names", async ({ p
 test("standalone PNG visuals and mask-backed cutouts have a visible image area", async ({ page }) => {
   await page.goto("/");
   const pngResponse = page.waitForResponse((response) => response.url().endsWith("/assets/cards/future-cutout-sample.png"));
-  await page.evaluate(() => {
-    document.querySelector("#screen").innerHTML = `
-      <button class="game-card" data-card-shape="cutout" data-card-has-mask="true"
-        style="--card-mask:url('/assets/cards/future-cutout-mask.svg')">
-        <span class="game-card__visual game-card__image" style="--card-image:url('/assets/cards/future-cutout-sample.png')"></span>
-        <span class="game-card__title">Future card</span>
-      </button>`;
+  await page.evaluate(async () => {
+    const app = await import("/js/app.js");
+    const card = {
+      id: "future_cutout",
+      title: "Future card",
+      shortTitle: "Future card",
+      shape: "cutout",
+      image: {
+        kind: "file",
+        src: "./assets/cards/future-cutout-sample.png",
+        alt: "Future cutout example",
+        spriteIndex: null,
+        maskSrc: "./assets/cards/future-cutout-mask.svg",
+      },
+    };
+    app.appState.currentLevel = {
+      cardStatus: { future_cutout: "idle" },
+      placements: { future_cutout: { position: { x: 0, y: 0, rotation: 0 }, z: 1 } },
+    };
+    document.querySelector("#screen").innerHTML = app.renderCard(card, "tray");
   });
   expect((await pngResponse).ok()).toBe(true);
   const visual = page.locator(".game-card__image");
   await expect(visual).toHaveJSProperty("clientHeight", 82);
   await expect(visual).toHaveCSS("background-image", /\/assets\/cards\/future-cutout-sample\.png/);
-  await expect(page.locator(".game-card")).toHaveCSS("mask-image", /\/assets\/cards\/future-cutout-mask\.svg/);
+  await expect(visual).toHaveCSS("mask-image", /\/assets\/cards\/future-cutout-mask\.svg/);
+  await expect(page.locator(".game-card__title")).toHaveText("Future card");
+  await expect(page.locator(".game-card__title")).toBeVisible();
+});
+
+test("visual asset paths retain a deployment subdirectory", async ({ page }) => {
+  await page.goto("/");
+  const markup = await page.evaluate(async () => {
+    const base = document.createElement("base");
+    base.href = "/Sortoria/";
+    document.head.prepend(base);
+    const { renderCardVisual } = await import("/js/card-visuals.js");
+    return renderCardVisual({
+      shape: "portrait",
+      image: { kind: "sprite", src: "./assets/cards/rulers-portrait-atlas.webp", spriteIndex: 0, maskSrc: null },
+    });
+  });
+  expect(markup).toContain("/Sortoria/assets/cards/rulers-portrait-atlas.webp");
 });

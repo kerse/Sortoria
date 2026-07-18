@@ -687,10 +687,14 @@ h2 {
 }
 
 .game-card[data-card-shape="cutout"] {
+  clip-path: none;
+}
+
+.game-card[data-card-shape="cutout"] .game-card__image {
   clip-path: polygon(14% 0, 86% 0, 100% 16%, 100% 84%, 86% 100%, 14% 100%, 0 84%, 0 16%);
 }
 
-.game-card[data-card-shape="cutout"][data-card-has-mask="true"] {
+.game-card[data-card-shape="cutout"][data-card-has-mask="true"] .game-card__image {
   clip-path: none;
   -webkit-mask-image: var(--card-mask);
   -webkit-mask-position: center;
