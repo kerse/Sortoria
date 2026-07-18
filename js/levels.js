@@ -28,9 +28,10 @@ function card(id, title, correctCategoryId, explanation, presentation = {}) {
 function rulerPortrait(spriteIndex) {
   return {
     kind: "sprite",
-    src: "./assets/cards/rulers-portrait-atlas.png",
+    src: "./assets/cards/rulers-portrait-atlas.webp",
     alt: "Painted historical portrait",
     spriteIndex,
+    maskSrc: null,
   };
 }
 
@@ -352,12 +353,13 @@ export function validateLevels(levels) {
       assert(CARD_SHAPES.has(item.shape), `${level.id}/${item.id} has an unsupported card shape`);
       if (item.image !== null) {
         assert(item.image && typeof item.image === "object" && !Array.isArray(item.image), `${level.id}/${item.id} image must be an object or null`);
-        assertExactKeys(item.image, ["kind", "src", "alt", "spriteIndex"], `${level.id}/${item.id} image`);
+        assertExactKeys(item.image, ["kind", "src", "alt", "spriteIndex", "maskSrc"], `${level.id}/${item.id} image`);
         assert(IMAGE_KINDS.has(item.image.kind), `${level.id}/${item.id} has an unsupported image kind`);
         assert(typeof item.image.src === "string" && item.image.src.startsWith("./assets/"), `${level.id}/${item.id} image needs a local asset path`);
         assert(typeof item.image.alt === "string" && item.image.alt.trim(), `${level.id}/${item.id} image needs alt text`);
         assert(item.image.kind !== "sprite" || (Number.isInteger(item.image.spriteIndex) && item.image.spriteIndex >= 0 && item.image.spriteIndex < 16), `${level.id}/${item.id} has an invalid sprite index`);
         assert(item.image.kind !== "file" || item.image.spriteIndex === null, `${level.id}/${item.id} standalone image cannot have a sprite index`);
+        assert(item.image.maskSrc === null || (typeof item.image.maskSrc === "string" && item.image.maskSrc.startsWith("./assets/")), `${level.id}/${item.id} mask needs a local asset path or null`);
       }
       assert(item.shape !== "portrait" || item.image !== null, `${level.id}/${item.id} portrait needs an image`);
       categoryCounts.set(item.correctCategoryId, categoryCounts.get(item.correctCategoryId) + 1);

@@ -623,6 +623,13 @@ h2 {
   height: 100%;
 }
 
+.game-card__flag img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .game-card[data-card-shape="flag"] .game-card__title {
   padding-top: 3px;
   font-size: 0.68rem;
@@ -650,9 +657,18 @@ h2 {
 }
 
 .game-card__image {
+  min-height: 82px;
+  border-radius: 11px 11px 7px 7px;
   background-image: var(--card-image);
   background-size: cover;
   background-position: center;
+}
+
+.game-card:has(.game-card__image) {
+  display: grid;
+  grid-template-rows: 82px auto;
+  min-height: 116px;
+  padding: 5px;
 }
 
 .game-card[data-card-shape="portrait"] .game-card__title {
@@ -672,6 +688,18 @@ h2 {
 
 .game-card[data-card-shape="cutout"] {
   clip-path: polygon(14% 0, 86% 0, 100% 16%, 100% 84%, 86% 100%, 14% 100%, 0 84%, 0 16%);
+}
+
+.game-card[data-card-shape="cutout"][data-card-has-mask="true"] {
+  clip-path: none;
+  -webkit-mask-image: var(--card-mask);
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+  mask-image: var(--card-mask);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
 }
 
 .game-card--placed {

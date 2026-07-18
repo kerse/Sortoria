@@ -11,13 +11,13 @@ export function createFreePosition(cardId, slot = 0, shape = "rectangle") {
   const hash = cardHash(cardId);
   const portrait = shape === "portrait";
   const flag = shape === "flag";
-  const columns = portrait ? 2 : 3;
+  const columns = portrait || flag ? 2 : 3;
   const columnGap = portrait ? 132 : 124;
-  const rowGap = portrait ? 124 : flag ? 82 : 54;
+  const rowGap = portrait ? 124 : flag ? 112 : 54;
   return {
     x: 8 + (slot % columns) * columnGap + ((hash % 7) - 3),
     y: 8 + Math.floor(slot / columns) * rowGap + (hash % 7),
-    rotation: ((hash % 9) - 4) * 0.45,
+    rotation: flag ? 0 : ((hash % 9) - 4) * 0.45,
   };
 }
 

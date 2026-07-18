@@ -159,6 +159,7 @@ function renderCard(item, containerId) {
   const status = state.cardStatus[item.id] ?? "idle";
   const placement = state.placements[item.id];
   const position = placement.position;
+  const maskStyle = item.image?.maskSrc ? `--card-mask:url('${item.image.maskSrc}');` : "";
   const placedClass = containerId === TRAY_ID ? "" : " game-card--placed";
   const statusText = status === "error" ? ", needs another place" : status === "correct" ? ", correct" : "";
   const statusMark = status === "error" ? "!" : status === "correct" ? "✓" : "";
@@ -169,7 +170,8 @@ function renderCard(item, containerId) {
       data-action="cycle-card"
       data-card-id="${item.id}"
       data-card-shape="${item.shape}"
-      style="left:${position.x}px;top:${position.y}px;z-index:${placement.z};--card-rotation:${position.rotation}deg"
+      data-card-has-mask="${Boolean(item.image?.maskSrc)}"
+      style="left:${position.x}px;top:${position.y}px;z-index:${placement.z};--card-rotation:${position.rotation}deg;${maskStyle}"
       aria-label="${item.title}${statusText}, in ${containerId === TRAY_ID ? "card tray" : containerId.replaceAll("_", " ")}. Move to next area."
     >${renderCardVisual(item)}<span class="game-card__title">${item.shortTitle}</span>${statusMark ? `<span class="card-state-mark" aria-hidden="true">${statusMark}</span>` : ""}</button>
   `;
@@ -182,8 +184,8 @@ function surfaceHeight(level, containerId) {
       : level.cards.some((card) => card.shape === "flag")
         ? "flag"
         : "rectangle";
-    const columns = shape === "portrait" ? 2 : 3;
-    const rowHeight = shape === "portrait" ? 124 : shape === "flag" ? 82 : 54;
+    const columns = shape === "portrait" || shape === "flag" ? 2 : 3;
+    const rowHeight = shape === "portrait" ? 124 : shape === "flag" ? 112 : 54;
     const minimum = shape === "portrait" ? 248 : shape === "flag" ? 246 : 174;
     return Math.max(minimum, Math.ceil(level.cards.length / columns) * rowHeight + 16);
   }
