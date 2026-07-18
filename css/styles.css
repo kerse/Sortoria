@@ -680,6 +680,67 @@ h2 {
   text-align: center;
 }
 
+.game-view--visual-deck .game-heading {
+  display: none;
+}
+
+.game-view--visual-deck {
+  grid-template-rows: auto 1fr auto;
+}
+
+.game-view--visual-deck .game-zone {
+  min-height: 128px;
+  padding: 8px;
+}
+
+.game-view--visual-deck .game-zone__header {
+  margin-bottom: 6px;
+}
+
+.game-view--visual-deck .game-zone__cards {
+  min-height: 92px;
+}
+
+.game-view--visual-deck .card-tray {
+  min-height: 0;
+  padding: 8px;
+}
+
+.game-view--visual-deck .card-tray__header {
+  margin-bottom: 6px;
+}
+
+.game-view--visual-deck .game-card[data-card-shape="portrait"] {
+  width: min(80px, calc((100% - 10px) / 4));
+  min-height: 88px;
+  grid-template-rows: 62px auto;
+  border-radius: 14px;
+}
+
+.game-view--visual-deck .game-card[data-card-shape="portrait"] .game-card__portrait {
+  border-radius: 9px 9px 6px 6px;
+}
+
+.game-view--visual-deck .game-card[data-card-shape="flag"] {
+  width: min(80px, calc((100% - 10px) / 4));
+  min-height: 64px;
+}
+
+.game-view--visual-deck .game-card[data-card-shape="flag"] .game-card__flag {
+  min-height: 38px;
+}
+
+.game-view--visual-deck .game-zone .game-card[data-card-shape="portrait"] {
+  width: min(76px, calc(100% - 2px));
+  min-height: 88px;
+  grid-template-rows: 62px auto;
+}
+
+.game-view--visual-deck .game-zone .game-card[data-card-shape="flag"] {
+  width: min(80px, calc(100% - 2px));
+  min-height: 60px;
+}
+
 .game-card[data-card-shape="circle"] {
   width: min(94px, calc(100% - 2px));
   min-height: 94px;
@@ -906,6 +967,10 @@ body:has(.drag-clone) {
 @media (max-width: 370px) {
   .game-zones[data-zone-count="4"] {
     grid-template-columns: 1fr;
+  }
+
+  .game-view--visual-deck .game-zones[data-zone-count="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

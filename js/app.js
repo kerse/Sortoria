@@ -184,9 +184,15 @@ function surfaceHeight(level, containerId) {
       : level.cards.some((card) => card.shape === "flag")
         ? "flag"
         : "rectangle";
-    const columns = shape === "portrait" || shape === "flag" ? 2 : 3;
-    const rowHeight = shape === "portrait" ? 124 : shape === "flag" ? 112 : 54;
-    const minimum = shape === "portrait" ? 248 : shape === "flag" ? 246 : 174;
+    if (shape === "portrait" || shape === "flag") {
+      const viewportHeight = typeof window === "undefined" ? 720 : window.innerHeight;
+      const maximum = shape === "portrait" ? 360 : 312;
+      const minimum = shape === "portrait" ? 220 : 200;
+      return Math.max(minimum, Math.min(maximum, viewportHeight - 490));
+    }
+    const columns = 3;
+    const rowHeight = 54;
+    const minimum = 174;
     return Math.max(minimum, Math.ceil(level.cards.length / columns) * rowHeight + 16);
   }
   return level.categories.length >= 4 ? 136 : 120;
@@ -255,12 +261,13 @@ function renderGame() {
   const trayCards = getCardsInContainer(state, TRAY_ID);
   const checkReady = canCheck(state);
   const errorCount = state.lastCheck.errorCardIds.length;
+  const usesVisualDeck = level.cards.some((card) => card.shape === "portrait" || card.shape === "flag");
   const checkHint = state.phase === "checked_with_errors"
     ? `Almost — ${errorCount} ${errorCount === 1 ? "card needs" : "cards need"} another place`
     : checkReady ? "All cards placed" : "Place all cards";
 
   return `
-    <section class="screen-view game-view" aria-labelledby="game-title">
+    <section class="screen-view game-view${usesVisualDeck ? " game-view--visual-deck" : ""}" aria-labelledby="game-title">
       <div class="game-heading">
         <p class="eyebrow">Level ${level.order} · Difficulty ${level.difficulty}/3</p>
         <h2 id="game-title">${level.title}</h2>

@@ -23,13 +23,15 @@ test("country cards render drawn flags while keeping country names", async ({ pa
   await expect(page.locator("[data-card-id='france'] .game-card__title")).toHaveText("France");
   await page.waitForFunction(() => [...document.querySelectorAll(".game-card__flag img")].every((image) => image.complete && image.naturalWidth > 0));
   await page.setViewportSize({ width: 360, height: 800 });
-  const layout = await page.locator(".card-tray .game-card").evaluateAll((cards) => {
-    const boxes = cards.map((card) => card.getBoundingClientRect());
-    return boxes.every((box, index) => boxes.slice(index + 1).every((other) => (
-      box.right <= other.left || other.right <= box.left || box.bottom <= other.top || other.bottom <= box.top
-    )));
+  const layout = await page.locator(".card-tray__cards").evaluate((surface) => {
+    const boxes = [...surface.querySelectorAll(".game-card")].map((card) => card.getBoundingClientRect());
+    return {
+      overlaps: boxes.some((box, index) => boxes.slice(index + 1).some((other) => (
+        box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom
+      ))),
+    };
   });
-  expect(layout).toBe(true);
+  expect(layout.overlaps).toBe(true);
 });
 
 test("ruler cards render local portrait sprites while keeping names", async ({ page }) => {

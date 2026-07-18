@@ -11,6 +11,19 @@ export function createFreePosition(cardId, slot = 0, shape = "rectangle") {
   const hash = cardHash(cardId);
   const portrait = shape === "portrait";
   const flag = shape === "flag";
+  if (portrait || flag) {
+    const narrowScreen = typeof window !== "undefined" && window.innerWidth <= 370;
+    const columns = 4;
+    const columnGap = narrowScreen ? 73 : 82;
+    const rowGap = portrait ? (narrowScreen ? 69 : 82) : (narrowScreen ? 60 : 64);
+    const jitterX = (hash % 11) - 5;
+    const jitterY = ((hash >>> 3) % 11) - 5;
+    return {
+      x: 7 + (slot % columns) * columnGap + jitterX,
+      y: 8 + Math.floor(slot / columns) * rowGap + jitterY,
+      rotation: ((hash % 11) - 5) * (portrait ? 0.5 : 0.28),
+    };
+  }
   const columns = portrait || flag ? 2 : 3;
   const columnGap = portrait ? 132 : 124;
   const rowGap = portrait ? 124 : flag ? 112 : 54;

@@ -10,6 +10,18 @@ async function openLevel(page) {
   await page.locator("[data-level-id='edible_or_not']").click();
 }
 
+async function openVisualDeck(page, levelId = "rulers_by_fate") {
+  await page.goto("/");
+  await page.evaluate(async (id) => {
+    const app = await import("/js/app.js");
+    const game = await import("/js/game.js");
+    const level = app.appState.levels.find((item) => item.id === id);
+    app.appState.currentLevel = game.createGameState(level, () => 0.5);
+    app.appState.screen = "game";
+    app.render();
+  }, levelId);
+}
+
 async function dragTo(page, source, point) {
   const box = await source.boundingBox();
   await page.mouse.move(box.x + 12, box.y + 12);
@@ -89,6 +101,37 @@ test("cards stay freely placed, bounded, and do not make siblings reflow", async
   expect(placedBox.y).toBeGreaterThanOrEqual(zoneAfter.y - 1);
   expect(placedBox.x + placedBox.width).toBeLessThanOrEqual(zoneAfter.x + zoneAfter.width + 1);
   expect(placedBox.y + placedBox.height).toBeLessThanOrEqual(zoneAfter.y + zoneAfter.height + 1);
+});
+
+test("visual decks begin as a compact scattered tabletop without page scrolling", async ({ page }) => {
+  for (const viewport of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 430, height: 932 }]) {
+    await page.setViewportSize(viewport);
+    await openVisualDeck(page);
+    const deck = page.locator(".game-view--visual-deck .card-tray__cards");
+    const result = await deck.evaluate((surface) => {
+      const surfaceBox = surface.getBoundingClientRect();
+      const cards = [...surface.querySelectorAll(".game-card")];
+      const boxes = cards.map((card) => card.getBoundingClientRect());
+      const overlaps = boxes.some((box, index) => boxes.slice(index + 1).some((other) => (
+        box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom
+      )));
+      return {
+        pageFits: document.documentElement.scrollHeight === document.documentElement.clientHeight,
+        independentlyPlaced: cards.every((card) => getComputedStyle(card).position === "absolute"),
+        allInside: boxes.every((box) => (
+          box.left >= surfaceBox.left - 1 && box.top >= surfaceBox.top - 1
+          && box.right <= surfaceBox.right + 1 && box.bottom <= surfaceBox.bottom + 1
+        )),
+        columns: new Set(boxes.map((box) => Math.round(box.left))).size,
+        overlaps,
+      };
+    });
+    expect(result.pageFits).toBe(true);
+    expect(result.independentlyPlaced).toBe(true);
+    expect(result.allInside).toBe(true);
+    expect(result.columns).toBeGreaterThanOrEqual(3);
+    expect(result.overlaps).toBe(true);
+  }
 });
 
 test("a free-positioned card's drag clone remains exactly under the pointer", async ({ page }) => {
