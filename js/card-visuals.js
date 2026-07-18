@@ -5,6 +5,10 @@ const FLAG_SOURCES = Object.freeze({
   brazil: "br", argentina: "ar", chile: "cl", peru: "pe",
 });
 
+function assetUrl(path) {
+  return path.replace(/^\.\//, "/");
+}
+
 function renderFlag(cardId) {
   const countryCode = FLAG_SOURCES[cardId];
   if (!countryCode) return "";
@@ -13,13 +17,13 @@ function renderFlag(cardId) {
 
 function renderImage(image, className = "") {
   if (!image) return "";
-  const mask = image.maskSrc ? `;--card-mask:url('${image.maskSrc}')` : "";
+  const mask = image.maskSrc ? `;--card-mask:url('${assetUrl(image.maskSrc)}')` : "";
   if (image.kind === "file") {
-    return `<span class="game-card__visual game-card__image ${className}" aria-hidden="true" style="--card-image:url('${image.src}')${mask}"></span>`;
+    return `<span class="game-card__visual game-card__image ${className}" aria-hidden="true" style="--card-image:url('${assetUrl(image.src)}')${mask}"></span>`;
   }
   const column = image.spriteIndex % 4;
   const row = Math.floor(image.spriteIndex / 4);
-  return `<span class="game-card__visual game-card__portrait ${className}" aria-hidden="true" style="--portrait-image:url('${image.src}');--portrait-column:${column};--portrait-row:${row}${mask}"></span>`;
+  return `<span class="game-card__visual game-card__portrait ${className}" aria-hidden="true" style="--portrait-image:url('${assetUrl(image.src)}');--portrait-column:${column};--portrait-row:${row}${mask}"></span>`;
 }
 
 export function renderCardVisual(item) {
