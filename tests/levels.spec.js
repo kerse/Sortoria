@@ -34,7 +34,7 @@ test("task-bank categories, cards, and assignments have an exact content signatu
   expect(signature).toBe("a30ed4e1e8f0525bf4f9f7308e6f19a4815780f869b7780257a3eb6be9e584d6");
 });
 
-test("all ids, category references, explanations, and image placeholders are valid", () => {
+test("all ids, category references, explanations, and visual metadata are valid", () => {
   const snakeCase = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
   for (const level of LEVELS) {
@@ -46,7 +46,12 @@ test("all ids, category references, explanations, and image placeholders are val
       expect(item.id).toMatch(snakeCase);
       expect(categoryIds.has(item.correctCategoryId)).toBe(true);
       expect(item.explanation.length).toBeGreaterThan(0);
-      expect(item.image).toBeNull();
+      expect(["rectangle", "flag", "portrait", "circle", "cutout"]).toContain(item.shape);
+      if (item.image) {
+        expect(["sprite", "file"]).toContain(item.image.kind);
+        expect(item.image.src).toMatch(/^\.\/assets\//);
+        if (item.image.kind === "sprite") expect(item.image.spriteIndex).toBeGreaterThanOrEqual(0);
+      }
     }
   }
 });
@@ -83,7 +88,7 @@ test("validator rejects malformed schema and content invariants", async () => {
         if (item.correctCategoryId === "food") item.correctCategoryId = "not_food";
       }
     }, /has no cards/],
-    ["non-null image", (levels) => { levels[0].cards[0].image = "apple.png"; }, /text-only/],
+    ["invalid image data", (levels) => { levels[0].cards[0].image = "apple.png"; }, /image must be an object/],
     ["wrong pack", (levels) => { levels[0].packId = "other_pack"; }, /unexpected packId/],
     ["missing required field", (levels) => { delete levels[0].subtitle; }, /contain exactly/],
   ];

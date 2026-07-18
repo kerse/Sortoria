@@ -9,10 +9,29 @@ const LEVEL_TYPES = new Set([
 ]);
 const LEVEL_KEYS = ["id", "packId", "order", "title", "subtitle", "difficulty", "type", "categories", "cards", "completionText"];
 const CATEGORY_KEYS = ["id", "title"];
-const CARD_KEYS = ["id", "title", "shortTitle", "correctCategoryId", "explanation", "image"];
+const CARD_KEYS = ["id", "title", "shortTitle", "correctCategoryId", "explanation", "image", "shape"];
+const CARD_SHAPES = new Set(["rectangle", "flag", "portrait", "circle", "cutout"]);
+const IMAGE_KINDS = new Set(["sprite", "file"]);
 
-function card(id, title, correctCategoryId, explanation) {
-  return { id, title, shortTitle: title, correctCategoryId, explanation, image: null };
+function card(id, title, correctCategoryId, explanation, presentation = {}) {
+  return {
+    id,
+    title,
+    shortTitle: title,
+    correctCategoryId,
+    explanation,
+    image: presentation.image ?? null,
+    shape: presentation.shape ?? "rectangle",
+  };
+}
+
+function rulerPortrait(spriteIndex) {
+  return {
+    kind: "sprite",
+    src: "./assets/cards/rulers-portrait-atlas.png",
+    alt: "Painted historical portrait",
+    spriteIndex,
+  };
 }
 
 const levelData = [
@@ -89,22 +108,22 @@ const levelData = [
       { id: "south_america", title: "South America" },
     ],
     cards: [
-      card("france", "France", "europe", "France is in Europe."),
-      card("germany", "Germany", "europe", "Germany is in Europe."),
-      card("serbia", "Serbia", "europe", "Serbia is in Europe."),
-      card("italy", "Italy", "europe", "Italy is in Europe."),
-      card("japan", "Japan", "asia", "Japan is in Asia."),
-      card("india", "India", "asia", "India is in Asia."),
-      card("china", "China", "asia", "China is in Asia."),
-      card("vietnam", "Vietnam", "asia", "Vietnam is in Asia."),
-      card("egypt", "Egypt", "africa", "Egypt is in Africa."),
-      card("kenya", "Kenya", "africa", "Kenya is in Africa."),
-      card("nigeria", "Nigeria", "africa", "Nigeria is in Africa."),
-      card("morocco", "Morocco", "africa", "Morocco is in Africa."),
-      card("brazil", "Brazil", "south_america", "Brazil is in South America."),
-      card("argentina", "Argentina", "south_america", "Argentina is in South America."),
-      card("chile", "Chile", "south_america", "Chile is in South America."),
-      card("peru", "Peru", "south_america", "Peru is in South America."),
+      card("france", "France", "europe", "France is in Europe.", { shape: "flag" }),
+      card("germany", "Germany", "europe", "Germany is in Europe.", { shape: "flag" }),
+      card("serbia", "Serbia", "europe", "Serbia is in Europe.", { shape: "flag" }),
+      card("italy", "Italy", "europe", "Italy is in Europe.", { shape: "flag" }),
+      card("japan", "Japan", "asia", "Japan is in Asia.", { shape: "flag" }),
+      card("india", "India", "asia", "India is in Asia.", { shape: "flag" }),
+      card("china", "China", "asia", "China is in Asia.", { shape: "flag" }),
+      card("vietnam", "Vietnam", "asia", "Vietnam is in Asia.", { shape: "flag" }),
+      card("egypt", "Egypt", "africa", "Egypt is in Africa.", { shape: "flag" }),
+      card("kenya", "Kenya", "africa", "Kenya is in Africa.", { shape: "flag" }),
+      card("nigeria", "Nigeria", "africa", "Nigeria is in Africa.", { shape: "flag" }),
+      card("morocco", "Morocco", "africa", "Morocco is in Africa.", { shape: "flag" }),
+      card("brazil", "Brazil", "south_america", "Brazil is in South America.", { shape: "flag" }),
+      card("argentina", "Argentina", "south_america", "Argentina is in South America.", { shape: "flag" }),
+      card("chile", "Chile", "south_america", "Chile is in South America.", { shape: "flag" }),
+      card("peru", "Peru", "south_america", "Peru is in South America.", { shape: "flag" }),
     ],
     completionText: "Continents group countries into the world's largest regions.",
   },
@@ -216,22 +235,22 @@ const levelData = [
       { id: "deposed_or_exiled", title: "Deposed / Exiled" },
     ],
     cards: [
-      card("louis_xvi", "Louis XVI", "executed", "Louis XVI was executed by guillotine in 1793."),
-      card("charles_i_of_england", "Charles I of England", "executed", "Charles I was tried and executed in 1649."),
-      card("nicholas_ii", "Nicholas II", "executed", "Nicholas II was executed with his family in 1918."),
-      card("mary_queen_of_scots", "Mary, Queen of Scots", "executed", "Mary, Queen of Scots was executed in 1587."),
-      card("julius_caesar", "Julius Caesar", "assassinated", "Julius Caesar was assassinated in 44 BCE."),
-      card("caligula", "Caligula", "assassinated", "Caligula was assassinated by members of the Praetorian Guard."),
-      card("alexander_ii_of_russia", "Alexander II of Russia", "assassinated", "Alexander II was killed in an assassination in 1881."),
-      card("abraham_lincoln", "Abraham Lincoln", "assassinated", "Abraham Lincoln was assassinated in 1865."),
-      card("richard_iii", "Richard III", "killed_in_battle", "Richard III was killed at the Battle of Bosworth Field."),
-      card("harold_godwinson", "Harold Godwinson", "killed_in_battle", "Harold Godwinson died at the Battle of Hastings."),
-      card("gustavus_adolphus", "Gustavus Adolphus", "killed_in_battle", "Gustavus Adolphus was killed at the Battle of Lützen."),
-      card("constantine_xi", "Constantine XI", "killed_in_battle", "Constantine XI died fighting during the fall of Constantinople."),
-      card("napoleon_i", "Napoleon I", "deposed_or_exiled", "Napoleon I was deposed and exiled."),
-      card("romulus_augustulus", "Romulus Augustulus", "deposed_or_exiled", "Romulus Augustulus was deposed in 476."),
-      card("muhammad_reza_pahlavi", "Muhammad Reza Pahlavi", "deposed_or_exiled", "Muhammad Reza Pahlavi left Iran and lived in exile."),
-      card("kaiser_wilhelm_ii", "Kaiser Wilhelm II", "deposed_or_exiled", "Wilhelm II abdicated and went into exile in 1918."),
+      card("louis_xvi", "Louis XVI", "executed", "Louis XVI was executed by guillotine in 1793.", { shape: "portrait", image: rulerPortrait(0) }),
+      card("charles_i_of_england", "Charles I of England", "executed", "Charles I was tried and executed in 1649.", { shape: "portrait", image: rulerPortrait(1) }),
+      card("nicholas_ii", "Nicholas II", "executed", "Nicholas II was executed with his family in 1918.", { shape: "portrait", image: rulerPortrait(2) }),
+      card("mary_queen_of_scots", "Mary, Queen of Scots", "executed", "Mary, Queen of Scots was executed in 1587.", { shape: "portrait", image: rulerPortrait(3) }),
+      card("julius_caesar", "Julius Caesar", "assassinated", "Julius Caesar was assassinated in 44 BCE.", { shape: "portrait", image: rulerPortrait(4) }),
+      card("caligula", "Caligula", "assassinated", "Caligula was assassinated by members of the Praetorian Guard.", { shape: "portrait", image: rulerPortrait(5) }),
+      card("alexander_ii_of_russia", "Alexander II of Russia", "assassinated", "Alexander II was killed in an assassination in 1881.", { shape: "portrait", image: rulerPortrait(6) }),
+      card("abraham_lincoln", "Abraham Lincoln", "assassinated", "Abraham Lincoln was assassinated in 1865.", { shape: "portrait", image: rulerPortrait(7) }),
+      card("richard_iii", "Richard III", "killed_in_battle", "Richard III was killed at the Battle of Bosworth Field.", { shape: "portrait", image: rulerPortrait(8) }),
+      card("harold_godwinson", "Harold Godwinson", "killed_in_battle", "Harold Godwinson died at the Battle of Hastings.", { shape: "portrait", image: rulerPortrait(9) }),
+      card("gustavus_adolphus", "Gustavus Adolphus", "killed_in_battle", "Gustavus Adolphus was killed at the Battle of Lützen.", { shape: "portrait", image: rulerPortrait(10) }),
+      card("constantine_xi", "Constantine XI", "killed_in_battle", "Constantine XI died fighting during the fall of Constantinople.", { shape: "portrait", image: rulerPortrait(11) }),
+      card("napoleon_i", "Napoleon I", "deposed_or_exiled", "Napoleon I was deposed and exiled.", { shape: "portrait", image: rulerPortrait(12) }),
+      card("romulus_augustulus", "Romulus Augustulus", "deposed_or_exiled", "Romulus Augustulus was deposed in 476.", { shape: "portrait", image: rulerPortrait(13) }),
+      card("muhammad_reza_pahlavi", "Muhammad Reza Pahlavi", "deposed_or_exiled", "Muhammad Reza Pahlavi left Iran and lived in exile.", { shape: "portrait", image: rulerPortrait(14) }),
+      card("kaiser_wilhelm_ii", "Kaiser Wilhelm II", "deposed_or_exiled", "Wilhelm II abdicated and went into exile in 1918.", { shape: "portrait", image: rulerPortrait(15) }),
     ],
     completionText: "Political rule has ended through execution, assassination, battle, and exile.",
   },
@@ -330,7 +349,17 @@ export function validateLevels(levels) {
       assert(typeof item.shortTitle === "string" && item.shortTitle.trim(), `${level.id}/${item.id} needs a shortTitle`);
       assert(typeof item.explanation === "string" && item.explanation.trim(), `${level.id}/${item.id} needs an explanation`);
       assert(sentenceCount(item.explanation) >= 1 && sentenceCount(item.explanation) <= 2, `${level.id}/${item.id} explanation must contain 1–2 sentences`);
-      assert(item.image === null, `${level.id}/${item.id} must use a text-only card`);
+      assert(CARD_SHAPES.has(item.shape), `${level.id}/${item.id} has an unsupported card shape`);
+      if (item.image !== null) {
+        assert(item.image && typeof item.image === "object" && !Array.isArray(item.image), `${level.id}/${item.id} image must be an object or null`);
+        assertExactKeys(item.image, ["kind", "src", "alt", "spriteIndex"], `${level.id}/${item.id} image`);
+        assert(IMAGE_KINDS.has(item.image.kind), `${level.id}/${item.id} has an unsupported image kind`);
+        assert(typeof item.image.src === "string" && item.image.src.startsWith("./assets/"), `${level.id}/${item.id} image needs a local asset path`);
+        assert(typeof item.image.alt === "string" && item.image.alt.trim(), `${level.id}/${item.id} image needs alt text`);
+        assert(item.image.kind !== "sprite" || (Number.isInteger(item.image.spriteIndex) && item.image.spriteIndex >= 0 && item.image.spriteIndex < 16), `${level.id}/${item.id} has an invalid sprite index`);
+        assert(item.image.kind !== "file" || item.image.spriteIndex === null, `${level.id}/${item.id} standalone image cannot have a sprite index`);
+      }
+      assert(item.shape !== "portrait" || item.image !== null, `${level.id}/${item.id} portrait needs an image`);
       categoryCounts.set(item.correctCategoryId, categoryCounts.get(item.correctCategoryId) + 1);
     }
 

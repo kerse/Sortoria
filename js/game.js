@@ -7,11 +7,16 @@ function cardHash(cardId) {
   return [...cardId].reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0, 7);
 }
 
-export function createFreePosition(cardId, slot = 0) {
+export function createFreePosition(cardId, slot = 0, shape = "rectangle") {
   const hash = cardHash(cardId);
+  const portrait = shape === "portrait";
+  const flag = shape === "flag";
+  const columns = portrait ? 2 : 3;
+  const columnGap = portrait ? 132 : 124;
+  const rowGap = portrait ? 124 : flag ? 82 : 54;
   return {
-    x: 8 + (slot % 3) * 124 + ((hash % 7) - 3),
-    y: 8 + Math.floor(slot / 3) * 54 + (hash % 7),
+    x: 8 + (slot % columns) * columnGap + ((hash % 7) - 3),
+    y: 8 + Math.floor(slot / columns) * rowGap + (hash % 7),
     rotation: ((hash % 9) - 4) * 0.45,
   };
 }
@@ -35,7 +40,7 @@ export function createGameState(level, random = Math.random) {
     placements[item.id] = {
       containerId: TRAY_ID,
       index,
-      position: createFreePosition(item.id, index),
+      position: createFreePosition(item.id, index, item.shape),
       z: index + 1,
     };
     cardStatus[item.id] = "idle";
@@ -84,7 +89,8 @@ export function moveCard(state, level, cardId, targetContainerId, targetPosition
 
   placement.containerId = targetContainerId;
   placement.index = nextIndex;
-  placement.position = sanitizePosition(targetPosition, createFreePosition(cardId, targetCards.length));
+  const card = level.cards.find((item) => item.id === cardId);
+  placement.position = sanitizePosition(targetPosition, createFreePosition(cardId, targetCards.length, card?.shape));
   placement.z = state.nextZ++;
 
   if (!CARD_STATES.has(state.cardStatus[cardId])) state.cardStatus[cardId] = "idle";

@@ -1,6 +1,7 @@
 import { LEVELS } from "./levels.js";
 import { canCheck, checkAnswers, countPlacedCards, createGameState, getCardsInContainer, moveCard, TRAY_ID } from "./game.js";
 import { cancelActiveDrag, initializeDragAndDrop } from "./drag.js";
+import { renderCardVisual } from "./card-visuals.js";
 import { clearProgress, getStorageWarning, loadProgress, projectCompletedLevels, recordCompletion } from "./storage.js";
 
 const SCREENS = Object.freeze({
@@ -167,17 +168,24 @@ function renderCard(item, containerId) {
       type="button"
       data-action="cycle-card"
       data-card-id="${item.id}"
+      data-card-shape="${item.shape}"
       style="left:${position.x}px;top:${position.y}px;z-index:${placement.z};--card-rotation:${position.rotation}deg"
       aria-label="${item.title}${statusText}, in ${containerId === TRAY_ID ? "card tray" : containerId.replaceAll("_", " ")}. Move to next area."
-    ><span class="game-card__title">${item.shortTitle}</span>${statusMark ? `<span class="card-state-mark" aria-hidden="true">${statusMark}</span>` : ""}</button>
+    >${renderCardVisual(item)}<span class="game-card__title">${item.shortTitle}</span>${statusMark ? `<span class="card-state-mark" aria-hidden="true">${statusMark}</span>` : ""}</button>
   `;
 }
 
 function surfaceHeight(level, containerId) {
   if (containerId === TRAY_ID) {
-    return level.cards.length <= 8
-      ? 174
-      : Math.max(216, Math.ceil(level.cards.length / 3) * 54 + 16);
+    const shape = level.cards.some((card) => card.shape === "portrait")
+      ? "portrait"
+      : level.cards.some((card) => card.shape === "flag")
+        ? "flag"
+        : "rectangle";
+    const columns = shape === "portrait" ? 2 : 3;
+    const rowHeight = shape === "portrait" ? 124 : shape === "flag" ? 82 : 54;
+    const minimum = shape === "portrait" ? 248 : shape === "flag" ? 246 : 174;
+    return Math.max(minimum, Math.ceil(level.cards.length / columns) * rowHeight + 16);
   }
   return level.categories.length >= 4 ? 136 : 120;
 }
