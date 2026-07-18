@@ -12,7 +12,7 @@ function assetUrl(path) {
 function renderFlag(cardId) {
   const countryCode = FLAG_SOURCES[cardId];
   if (!countryCode) return "";
-  return `<span class="game-card__visual game-card__flag" aria-hidden="true"><img src="./assets/flags/${countryCode}.svg" alt=""></span>`;
+  return `<span class="game-card__visual game-card__flag" aria-hidden="true"><img src="${assetUrl(`./assets/flags/${countryCode}.svg`)}" alt=""></span>`;
 }
 
 function renderImage(image, className = "") {

@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 async function showLevel(page, levelId) {
   await page.evaluate(async (id) => {
@@ -42,6 +44,13 @@ test("ruler cards render local portrait sprites while keeping names", async ({ p
   await expect(page.locator("[data-card-id='abraham_lincoln'] .game-card__portrait")).toHaveCSS("background-image", /rulers-portrait-atlas\.webp/);
 });
 
+test("ruler portrait atlas preserves the reviewed Mary illustration", async () => {
+  const atlas = await readFile(new URL("../assets/cards/rulers-portrait-atlas.webp", import.meta.url));
+  const hash = createHash("sha256").update(atlas).digest("hex");
+
+  expect(hash).toBe("a5953ad242201200bc6021c75a95c62eb938f9c519cfd93ab425c03b46aad507");
+});
+
 test("standalone PNG visuals and mask-backed cutouts have a visible image area", async ({ page }) => {
   await page.goto("/");
   const pngResponse = page.waitForResponse((response) => response.url().endsWith("/assets/cards/future-cutout-sample.png"));
@@ -82,10 +91,34 @@ test("visual asset paths retain a deployment subdirectory", async ({ page }) => 
     base.href = "/Sortoria/";
     document.head.prepend(base);
     const { renderCardVisual } = await import("/js/card-visuals.js");
-    return renderCardVisual({
+    const app = await import("/js/app.js");
+    const portraitMarkup = renderCardVisual({
       shape: "portrait",
       image: { kind: "sprite", src: "./assets/cards/rulers-portrait-atlas.webp", spriteIndex: 0, maskSrc: null },
     });
+    const flagMarkup = renderCardVisual({ id: "japan", shape: "flag" });
+    const cutoutCard = {
+      id: "subdirectory_cutout",
+      title: "Future card",
+      shortTitle: "Future card",
+      shape: "cutout",
+      image: {
+        kind: "file",
+        src: "./assets/cards/future-cutout-sample.png",
+        alt: "Future cutout example",
+        spriteIndex: null,
+        maskSrc: "./assets/cards/future-cutout-mask.svg",
+      },
+    };
+    app.appState.currentLevel = {
+      cardStatus: { subdirectory_cutout: "idle" },
+      placements: { subdirectory_cutout: { position: { x: 0, y: 0, rotation: 0 }, z: 1 } },
+    };
+    const cutoutMarkup = app.renderCard(cutoutCard, "tray");
+    return { portraitMarkup, flagMarkup, cutoutMarkup };
   });
-  expect(markup).toContain("/Sortoria/assets/cards/rulers-portrait-atlas.webp");
+  expect(markup.portraitMarkup).toContain("/Sortoria/assets/cards/rulers-portrait-atlas.webp");
+  expect(markup.flagMarkup).toContain("/Sortoria/assets/flags/jp.svg");
+  expect(markup.cutoutMarkup).toContain("/Sortoria/assets/cards/future-cutout-sample.png");
+  expect(markup.cutoutMarkup).toContain("/Sortoria/assets/cards/future-cutout-mask.svg");
 });
