@@ -1,0 +1,503 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "id": "nature_starter",
+    "theme": "nature",
+    "titleKey": "packs.nature_starter.title",
+    "descriptionKey": "packs.nature_starter.description",
+    "status": "draft",
+    "approval": null
+  },
+  "levels": [
+    {
+      "id": "mammal_or_bird",
+      "packId": "nature_starter",
+      "order": 0,
+      "titleKey": "levels.mammal_or_bird.title",
+      "subtitleKey": "levels.mammal_or_bird.subtitle",
+      "difficulty": 1,
+      "mode": "single_category",
+      "categories": [
+        { "id": "mammal", "titleKey": "categories.mammal", "order": 0 },
+        { "id": "bird", "titleKey": "categories.bird", "order": 1 }
+      ],
+      "cards": [
+        {
+          "id": "african_elephant_mammal",
+          "titleKey": "cards.african_elephant_mammal.title",
+          "correctCategoryId": "mammal",
+          "explanationKey": "cards.african_elephant_mammal.explanation"
+        },
+        {
+          "id": "bottlenose_dolphin_mammal",
+          "titleKey": "cards.bottlenose_dolphin_mammal.title",
+          "correctCategoryId": "mammal",
+          "explanationKey": "cards.bottlenose_dolphin_mammal.explanation"
+        },
+        {
+          "id": "little_brown_bat_mammal",
+          "titleKey": "cards.little_brown_bat_mammal.title",
+          "correctCategoryId": "mammal",
+          "explanationKey": "cards.little_brown_bat_mammal.explanation"
+        },
+        {
+          "id": "tiger_mammal",
+          "titleKey": "cards.tiger_mammal.title",
+          "correctCategoryId": "mammal",
+          "explanationKey": "cards.tiger_mammal.explanation"
+        },
+        {
+          "id": "bald_eagle_bird",
+          "titleKey": "cards.bald_eagle_bird.title",
+          "correctCategoryId": "bird",
+          "explanationKey": "cards.bald_eagle_bird.explanation"
+        },
+        {
+          "id": "emperor_penguin_bird",
+          "titleKey": "cards.emperor_penguin_bird.title",
+          "correctCategoryId": "bird",
+          "explanationKey": "cards.emperor_penguin_bird.explanation"
+        },
+        {
+          "id": "common_ostrich_bird",
+          "titleKey": "cards.common_ostrich_bird.title",
+          "correctCategoryId": "bird",
+          "explanationKey": "cards.common_ostrich_bird.explanation"
+        },
+        {
+          "id": "ruby_hummingbird_bird",
+          "titleKey": "cards.ruby_hummingbird_bird.title",
+          "correctCategoryId": "bird",
+          "explanationKey": "cards.ruby_hummingbird_bird.explanation"
+        }
+      ],
+      "completionKey": "levels.mammal_or_bird.completion"
+    },
+    {
+      "id": "vertebrate_or_invertebrate",
+      "packId": "nature_starter",
+      "order": 1,
+      "titleKey": "levels.vertebrate_or_invertebrate.title",
+      "subtitleKey": "levels.vertebrate_or_invertebrate.subtitle",
+      "difficulty": 2,
+      "mode": "single_category",
+      "categories": [
+        { "id": "vertebrate", "titleKey": "categories.vertebrate", "order": 0 },
+        { "id": "invertebrate", "titleKey": "categories.invertebrate", "order": 1 }
+      ],
+      "cards": [
+        {
+          "id": "common_frog_vertebrate",
+          "titleKey": "cards.common_frog_vertebrate.title",
+          "correctCategoryId": "vertebrate",
+          "explanationKey": "cards.common_frog_vertebrate.explanation"
+        },
+        {
+          "id": "atlantic_salmon_vertebrate",
+          "titleKey": "cards.atlantic_salmon_vertebrate.title",
+          "correctCategoryId": "vertebrate",
+          "explanationKey": "cards.atlantic_salmon_vertebrate.explanation"
+        },
+        {
+          "id": "green_turtle_vertebrate",
+          "titleKey": "cards.green_turtle_vertebrate.title",
+          "correctCategoryId": "vertebrate",
+          "explanationKey": "cards.green_turtle_vertebrate.explanation"
+        },
+        {
+          "id": "king_cobra_vertebrate",
+          "titleKey": "cards.king_cobra_vertebrate.title",
+          "correctCategoryId": "vertebrate",
+          "explanationKey": "cards.king_cobra_vertebrate.explanation"
+        },
+        {
+          "id": "common_octopus_invertebrate",
+          "titleKey": "cards.common_octopus_invertebrate.title",
+          "correctCategoryId": "invertebrate",
+          "explanationKey": "cards.common_octopus_invertebrate.explanation"
+        },
+        {
+          "id": "moon_jelly_invertebrate",
+          "titleKey": "cards.moon_jelly_invertebrate.title",
+          "correctCategoryId": "invertebrate",
+          "explanationKey": "cards.moon_jelly_invertebrate.explanation"
+        },
+        {
+          "id": "garden_spider_invertebrate",
+          "titleKey": "cards.garden_spider_invertebrate.title",
+          "correctCategoryId": "invertebrate",
+          "explanationKey": "cards.garden_spider_invertebrate.explanation"
+        },
+        {
+          "id": "common_earthworm_invertebrate",
+          "titleKey": "cards.common_earthworm_invertebrate.title",
+          "correctCategoryId": "invertebrate",
+          "explanationKey": "cards.common_earthworm_invertebrate.explanation"
+        }
+      ],
+      "completionKey": "levels.vertebrate_or_invertebrate.completion"
+    }
+  ],
+  "en": {
+    "packs.nature_starter.title": "Nature Starter",
+    "packs.nature_starter.description": "Sort familiar animals by their scientific groups.",
+    "levels.mammal_or_bird.title": "Mammal or Bird?",
+    "levels.mammal_or_bird.subtitle": "Sort each animal by its biological class.",
+    "levels.mammal_or_bird.completion": "Bats and dolphins are mammals; penguins and ostriches are birds even though they do not fly.",
+    "categories.mammal": "Mammal",
+    "categories.bird": "Bird",
+    "cards.african_elephant_mammal.title": "African savanna elephant",
+    "cards.african_elephant_mammal.explanation": "The African savanna elephant belongs to the mammal class Mammalia.",
+    "cards.bottlenose_dolphin_mammal.title": "Common bottlenose dolphin",
+    "cards.bottlenose_dolphin_mammal.explanation": "The common bottlenose dolphin belongs to the mammal class Mammalia.",
+    "cards.little_brown_bat_mammal.title": "Little brown bat",
+    "cards.little_brown_bat_mammal.explanation": "The little brown bat belongs to the mammal class Mammalia.",
+    "cards.tiger_mammal.title": "Tiger",
+    "cards.tiger_mammal.explanation": "The tiger belongs to the mammal class Mammalia.",
+    "cards.bald_eagle_bird.title": "Bald eagle",
+    "cards.bald_eagle_bird.explanation": "The bald eagle belongs to the bird class Aves.",
+    "cards.emperor_penguin_bird.title": "Emperor penguin",
+    "cards.emperor_penguin_bird.explanation": "The emperor penguin belongs to the bird class Aves.",
+    "cards.common_ostrich_bird.title": "Common ostrich",
+    "cards.common_ostrich_bird.explanation": "The common ostrich belongs to the bird class Aves.",
+    "cards.ruby_hummingbird_bird.title": "Ruby-throated hummingbird",
+    "cards.ruby_hummingbird_bird.explanation": "The ruby-throated hummingbird belongs to the bird class Aves.",
+    "levels.vertebrate_or_invertebrate.title": "Vertebrate or Invertebrate?",
+    "levels.vertebrate_or_invertebrate.subtitle": "Sort each animal by whether it has a backbone.",
+    "levels.vertebrate_or_invertebrate.completion": "Vertebrates have a spinal column; invertebrates do not.",
+    "categories.vertebrate": "Vertebrate",
+    "categories.invertebrate": "Invertebrate",
+    "cards.common_frog_vertebrate.title": "Common frog",
+    "cards.common_frog_vertebrate.explanation": "The common frog is an amphibian vertebrate with a spinal column.",
+    "cards.atlantic_salmon_vertebrate.title": "Atlantic salmon",
+    "cards.atlantic_salmon_vertebrate.explanation": "The Atlantic salmon is a fish and a vertebrate.",
+    "cards.green_turtle_vertebrate.title": "Green sea turtle",
+    "cards.green_turtle_vertebrate.explanation": "The green sea turtle is a reptile and a vertebrate.",
+    "cards.king_cobra_vertebrate.title": "King cobra",
+    "cards.king_cobra_vertebrate.explanation": "The king cobra is a reptile and a vertebrate.",
+    "cards.common_octopus_invertebrate.title": "Common octopus",
+    "cards.common_octopus_invertebrate.explanation": "The common octopus is a mollusk without a backbone.",
+    "cards.moon_jelly_invertebrate.title": "Moon jelly",
+    "cards.moon_jelly_invertebrate.explanation": "The moon jelly is a cnidarian without a backbone.",
+    "cards.garden_spider_invertebrate.title": "Cross orbweaver spider",
+    "cards.garden_spider_invertebrate.explanation": "The cross orbweaver is an arthropod without a backbone.",
+    "cards.common_earthworm_invertebrate.title": "Common earthworm",
+    "cards.common_earthworm_invertebrate.explanation": "The common earthworm is an annelid without a backbone."
+  },
+  "editorial": [
+    {
+      "levelId": "mammal_or_bird",
+      "claims": [
+        {
+          "claimRef": "cards.african_elephant_mammal.answer",
+          "sources": [
+            {
+              "title": "Loxodonta africana",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Loxodonta_africana/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.bottlenose_dolphin_mammal.answer",
+          "sources": [
+            {
+              "title": "Tursiops truncatus",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Tursiops_truncatus/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.little_brown_bat_mammal.answer",
+          "sources": [
+            {
+              "title": "Myotis lucifugus",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Myotis_lucifugus/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.tiger_mammal.answer",
+          "sources": [
+            {
+              "title": "Panthera tigris",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Panthera_tigris/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.bald_eagle_bird.answer",
+          "sources": [
+            {
+              "title": "Haliaeetus leucocephalus",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Haliaeetus_leucocephalus/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.emperor_penguin_bird.answer",
+          "sources": [
+            {
+              "title": "Aptenodytes forsteri",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Aptenodytes_forsteri/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.common_ostrich_bird.answer",
+          "sources": [
+            {
+              "title": "Struthio camelus",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Struthio_camelus/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.ruby_hummingbird_bird.answer",
+          "sources": [
+            {
+              "title": "Archilochus colubris",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Archilochus_colubris/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        }
+      ]
+    },
+    {
+      "levelId": "vertebrate_or_invertebrate",
+      "claims": [
+        {
+          "claimRef": "cards.common_frog_vertebrate.answer",
+          "sources": [
+            {
+              "title": "Rana temporaria",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Rana_temporaria/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.atlantic_salmon_vertebrate.answer",
+          "sources": [
+            {
+              "title": "Salmo salar",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Salmo_salar/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.green_turtle_vertebrate.answer",
+          "sources": [
+            {
+              "title": "Chelonia mydas",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Chelonia_mydas/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.king_cobra_vertebrate.answer",
+          "sources": [
+            {
+              "title": "Ophiophagus hannah",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Ophiophagus_hannah/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.common_octopus_invertebrate.answer",
+          "sources": [
+            {
+              "title": "Octopus vulgaris",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Octopus_vulgaris/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.moon_jelly_invertebrate.answer",
+          "sources": [
+            {
+              "title": "Aurelia aurita",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Aurelia_aurita/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.garden_spider_invertebrate.answer",
+          "sources": [
+            {
+              "title": "Araneus diadematus",
+              "publisherOrAuthor": "Animal Diversity Web, University of Michigan",
+              "urlOrCitation": "https://animaldiversity.org/accounts/Araneus_diadematus/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        },
+        {
+          "claimRef": "cards.common_earthworm_invertebrate.answer",
+          "sources": [
+            {
+              "title": "Lumbricus terrestris (LUMBTE) — Overview",
+              "publisherOrAuthor": "EPPO Global Database",
+              "urlOrCitation": "https://gd.eppo.int/taxon/LUMBTE",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Taxonomic classification draft; human review required."
+        }
+      ]
+    }
+  ]
+}

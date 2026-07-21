@@ -1,0 +1,63 @@
+:root {
+  --color-canvas: #3b2d25;
+  --color-on-canvas: #fffaf2;
+  --color-surface: #f6efe5;
+  --color-surface-raised: #fffaf2;
+  --color-text: #251a15;
+  --color-text-muted: #66554a;
+  --color-border: #806b5d;
+  --color-accent: #0b6b57;
+  --color-on-accent: #ffffff;
+  --color-focus: #005fcc;
+  --color-success: #176b3a;
+  --color-success-surface: #dff4e7;
+  --color-error: #a12b32;
+  --color-error-surface: #fde7e8;
+  --color-disabled: #6f6259;
+  --color-disabled-surface: #e3ddd5;
+  --color-drop-target: #0f625b;
+  --font-family: ui-rounded, system-ui, -apple-system, blinkmacsystemfont, "Segoe UI", sans-serif;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+  --font-line-compact: 1.25;
+  --font-line-body: 1.5;
+  --font-weight-regular: 400;
+  --font-weight-medium: 600;
+  --font-weight-bold: 700;
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-round: 999px;
+  --elevation-resting: 0 1px 2px rgb(37 26 21 / 18%);
+  --elevation-raised: 0 8px 20px rgb(37 26 21 / 24%);
+  --elevation-overlay: 0 16px 40px rgb(37 26 21 / 32%);
+  --layer-base: 0;
+  --layer-card: 10;
+  --layer-lifted-card: 100;
+  --layer-sticky-controls: 200;
+  --layer-dialog: 400;
+  --layer-announcement: 500;
+  --duration-instant: 0ms;
+  --duration-quick: 120ms;
+  --duration-standard: 180ms;
+  --duration-deliberate: 260ms;
+  --duration-reduced-fade: 80ms;
+  --motion-interactive-duration: var(--duration-quick);
+  --motion-feedback-duration: var(--duration-standard);
+  --motion-transform: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-interactive-duration: var(--duration-instant);
+    --motion-feedback-duration: var(--duration-reduced-fade);
+    --motion-transform: opacity;
+  }
+}

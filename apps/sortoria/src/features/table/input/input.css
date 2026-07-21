@@ -1,0 +1,14 @@
+.table-card[data-dragging="true"] {
+  opacity: 0.18;
+}
+
+.table-card.table-drag-layer {
+  position: fixed;
+  z-index: var(--layer-lifted-card);
+  max-width: none;
+  margin: 0;
+  pointer-events: none;
+  touch-action: none;
+  box-shadow: var(--elevation-overlay);
+  will-change: transform;
+}

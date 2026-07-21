@@ -1,0 +1,193 @@
+[
+  {
+    "name": "unknown field",
+    "operation": "set",
+    "segments": ["shipped", "manifest", "extra"],
+    "value": true,
+    "path": "$.shipped.manifest.extra"
+  },
+  {
+    "name": "duplicate card ID",
+    "operation": "set",
+    "segments": ["shipped", "levels", 0, "cards", 1, "id"],
+    "value": "first_card",
+    "path": "$.shipped.levels[0].cards[1].id"
+  },
+  {
+    "name": "broken category reference",
+    "operation": "set",
+    "segments": ["shipped", "levels", 0, "cards", 0, "correctCategoryId"],
+    "value": "missing_group",
+    "path": "$.shipped.levels[0].cards[0].correctCategoryId"
+  },
+  {
+    "name": "broken localization key",
+    "operation": "delete",
+    "segments": ["shipped", "locales", "en", "cards.first.title"],
+    "path": "$.shipped.locales.en[\"cards.first.title\"]"
+  },
+  {
+    "name": "undeclared locale catalog",
+    "operation": "set",
+    "segments": ["shipped", "locales", "fr"],
+    "value": {},
+    "path": "$.shipped.locales.fr"
+  },
+  {
+    "name": "broken asset reference",
+    "operation": "set",
+    "segments": ["shipped", "levels", 0, "cards", 0, "visual", "assetId"],
+    "value": "missing_asset",
+    "path": "$.shipped.levels[0].cards[0].visual.assetId"
+  },
+  {
+    "name": "unsupported schema version",
+    "operation": "set",
+    "segments": ["shipped", "manifest", "schemaVersion"],
+    "value": 2,
+    "path": "$.shipped.manifest.schemaVersion"
+  },
+  {
+    "name": "empty category",
+    "operation": "set",
+    "segments": ["shipped", "levels", 0, "cards", 1, "correctCategoryId"],
+    "value": "first_group",
+    "path": "$.shipped.levels[0].categories[1]"
+  },
+  {
+    "name": "missing answer",
+    "operation": "delete",
+    "segments": ["shipped", "levels", 0, "cards", 0, "correctCategoryId"],
+    "path": "$.shipped.levels[0].cards[0].correctCategoryId"
+  },
+  {
+    "name": "missing explanation",
+    "operation": "delete",
+    "segments": ["shipped", "levels", 0, "cards", 0, "explanationKey"],
+    "path": "$.shipped.levels[0].cards[0].explanationKey"
+  },
+  {
+    "name": "missing editorial claim",
+    "operation": "delete",
+    "segments": ["editorial", "levels", 0, "claims", 0],
+    "path": "$.editorial.levels[0].claims"
+  },
+  {
+    "name": "missing editorial review field",
+    "operation": "delete",
+    "segments": ["editorial", "levels", 0, "claims", 0, "review", "factChecker"],
+    "path": "$.editorial.levels[0].claims[0].review.factChecker"
+  },
+  {
+    "name": "broken editorial card reference",
+    "operation": "set",
+    "segments": ["editorial", "levels", 0, "claims", 0, "claimRef"],
+    "value": "cards.missing_card.answer",
+    "path": "$.editorial.levels[0].claims[0].claimRef"
+  },
+  {
+    "name": "unsafe asset path",
+    "operation": "set",
+    "segments": ["shipped", "manifest", "assets", 0, "path"],
+    "value": "../private/proof.png",
+    "path": "$.shipped.manifest.assets[0].path"
+  },
+  {
+    "name": "asset dimension budget",
+    "operation": "set",
+    "segments": ["shipped", "manifest", "assets", 0, "width"],
+    "value": 5000,
+    "path": "$.shipped.manifest.assets[0].width"
+  },
+  {
+    "name": "unsupported mode",
+    "operation": "set",
+    "segments": ["shipped", "levels", 0, "mode"],
+    "value": "unsupported",
+    "path": "$.shipped.levels[0].mode"
+  },
+  {
+    "name": "unsupported visual shape",
+    "operation": "set",
+    "segments": ["shipped", "levels", 0, "cards", 0, "visual", "shape"],
+    "value": "triangle",
+    "path": "$.shipped.levels[0].cards[0].visual.shape"
+  },
+  {
+    "name": "unsupported locale",
+    "operation": "set",
+    "segments": ["shipped", "manifest", "supportedLocales", 1],
+    "value": "invalid locale!",
+    "path": "$.shipped.manifest.supportedLocales[1]"
+  },
+  {
+    "name": "invalid level order within pack",
+    "operation": "set",
+    "segments": ["shipped", "levels", 0, "order"],
+    "value": 1,
+    "path": "$.shipped.levels[0].order"
+  },
+  {
+    "name": "duplicate category ID",
+    "operation": "set",
+    "segments": ["shipped", "levels", 0, "categories", 1, "id"],
+    "value": "first_group",
+    "path": "$.shipped.levels[0].categories[1].id"
+  },
+  {
+    "name": "duplicate supported locale",
+    "operation": "set",
+    "segments": ["shipped", "manifest", "supportedLocales", 1],
+    "value": "en",
+    "path": "$.shipped.manifest.supportedLocales[1]"
+  },
+  {
+    "name": "duplicate pack ID",
+    "operation": "append-copy",
+    "segments": ["shipped", "manifest", "packs"],
+    "sourceSegments": ["shipped", "manifest", "packs", 0],
+    "path": "$.shipped.manifest.packs[1].id"
+  },
+  {
+    "name": "duplicate level ID",
+    "operation": "append-copy",
+    "segments": ["shipped", "levels"],
+    "sourceSegments": ["shipped", "levels", 0],
+    "path": "$.shipped.levels[1].id"
+  },
+  {
+    "name": "duplicate asset ID",
+    "operation": "append-copy",
+    "segments": ["shipped", "manifest", "assets"],
+    "sourceSegments": ["shipped", "manifest", "assets", 0],
+    "path": "$.shipped.manifest.assets[1].id"
+  },
+  {
+    "name": "duplicate level in pack",
+    "operation": "append-copy",
+    "segments": ["shipped", "manifest", "packs", 0, "levelIds"],
+    "sourceSegments": ["shipped", "manifest", "packs", 0, "levelIds", 0],
+    "path": "$.shipped.manifest.packs[0].levelIds[1]"
+  },
+  {
+    "name": "duplicate editorial level",
+    "operation": "append-copy",
+    "segments": ["editorial", "levels"],
+    "sourceSegments": ["editorial", "levels", 0],
+    "path": "$.editorial.levels[1].levelId"
+  },
+  {
+    "name": "duplicate editorial claim",
+    "operation": "set",
+    "segments": ["editorial", "levels", 0, "claims", 1, "claimRef"],
+    "value": "cards.first_card.answer",
+    "path": "$.editorial.levels[0].claims[1].claimRef"
+  },
+  {
+    "name": "duplicate asset rights",
+    "operation": "append-copy",
+    "segments": ["editorial", "assetRights"],
+    "sourceSegments": ["editorial", "assetRights", 0],
+    "path": "$.editorial.assetRights[1].assetId"
+  }
+]

@@ -1,0 +1,43 @@
+@import "@sortoria/design-tokens/tokens.css";
+
+:root {
+  color: var(--color-on-canvas);
+  background: var(--color-canvas);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  line-height: var(--font-line-body);
+}
+
+body {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 100vh;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  display: grid;
+  place-items: center;
+  background: var(--color-canvas);
+}
+
+.app-shell,
+.app-fallback {
+  max-width: 28rem;
+  margin: var(--space-md);
+  padding: var(--space-lg);
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-raised);
+  transition-duration: var(--motion-feedback-duration);
+  transition-property: var(--motion-transform);
+}
+
+.app-shell:focus-visible,
+.app-shell :focus-visible,
+.app-fallback:focus-visible,
+.app-fallback :focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: var(--space-xs);
+}

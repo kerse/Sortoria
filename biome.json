@@ -1,0 +1,40 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.4/schema.json",
+  "files": {
+    "includes": [
+      "apps/**",
+      "packages/**",
+      "scripts/**",
+      "*.json",
+      "*.mjs",
+      "*.ts",
+      "*.yaml",
+      "!**/dist",
+      "!**/node_modules",
+      "!apps/sortoria/android/**/.gradle",
+      "!apps/sortoria/android/**/build",
+      "!apps/sortoria/android/app/src/main/assets",
+      "!apps/sortoria/android/capacitor-cordova-android-plugins"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineEnding": "lf",
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all"
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended"
+    }
+  }
+}

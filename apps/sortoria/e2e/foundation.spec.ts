@@ -1,0 +1,1209 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+async function dragCard(
+  page: Page,
+  cardSelector: string,
+  targetSelector: string,
+  targetEdge: "center" | "bottom" = "center",
+): Promise<void> {
+  const card = await page.locator(cardSelector).boundingBox();
+  const target = await page.locator(targetSelector).boundingBox();
+  if (!card || !target) throw new Error("Drag fixture geometry is unavailable");
+  const startX = card.x + card.width / 2;
+  const startY = card.y + card.height / 2;
+  const targetX = target.x + target.width / 2;
+  const targetY =
+    targetEdge === "bottom" ? target.y + target.height - 4 : target.y + target.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 2, startY + 2);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  await page.mouse.move(targetX, targetY, { steps: 6 });
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
+  await page.mouse.up();
+}
+
+async function dispatchTouchPointer(
+  page: Page,
+  type: "pointerdown" | "pointermove" | "pointerup",
+  x: number,
+  y: number,
+  pointerId: number,
+): Promise<void> {
+  await page.evaluate(
+    ({ type, x, y, pointerId }) => {
+      const target = document.elementFromPoint(x, y);
+      if (!target) throw new Error(`No touch target at ${x},${y}`);
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          button: type === "pointerdown" ? 0 : -1,
+          buttons: type === "pointerup" ? 0 : 1,
+          clientX: x,
+          clientY: y,
+          isPrimary: true,
+          pointerId,
+          pointerType: "touch",
+        }),
+      );
+    },
+    { type, x, y, pointerId },
+  );
+}
+
+async function expectMinimumInteractiveTargets(page: Page): Promise<void> {
+  const undersized = await page
+    .locator('button:visible, input[type="checkbox"]:visible')
+    .evaluateAll((targets) =>
+      targets
+        .map((target) => {
+          const bounds = target.getBoundingClientRect();
+          return {
+            label: target.getAttribute("aria-label") ?? target.textContent,
+            ...bounds.toJSON(),
+          };
+        })
+        .filter(({ width, height }) => width < 44 || height < 44),
+    );
+  expect(undersized).toEqual([]);
+}
+
+async function completeGameplayWithAccessibleMove(page: Page): Promise<void> {
+  await page.locator('[data-card-id="apple"]').click();
+  await page.locator('[data-destination-id="food"]').click();
+  await page.locator('[data-card-id="stone"]').click();
+  await page.locator('[data-destination-id="not_food"]').click();
+  await page.getByTestId("check-session").click();
+  await expect(page.getByTestId("gameplay-result")).toBeVisible();
+}
+
+test("production entry serves and persists the approved offline vertical slice", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+
+  await page.goto("/");
+
+  await expect(page).toHaveTitle("Sortoria");
+  await expect(page.locator("#gameplay-root h1")).toHaveText("Can Be Eaten / Cannot Be Eaten");
+  await expect(page.locator("[data-card-id]")).toHaveCount(8);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+  for (const cardId of ["apple", "bread", "cheese", "rice"]) {
+    await page.locator(`[data-card-id="${cardId}"]`).focus();
+    await page.keyboard.press("Enter");
+    await page.locator('[data-destination-id="food"]').click();
+  }
+  for (const cardId of ["stone", "candle", "book", "shoe"]) {
+    await page.locator(`[data-card-id="${cardId}"]`).focus();
+    await page.keyboard.press("Enter");
+    await page.locator('[data-destination-id="not_food"]').click();
+  }
+  await page.getByTestId("check-session").click();
+  await expect(page.getByTestId("gameplay-result")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("sortoria.progress.primary")))
+    .not.toBeNull();
+  const stored = await page.evaluate(() => localStorage.getItem("sortoria.progress.primary"));
+  expect(stored).toContain("edible_or_not");
+  expect(consoleErrors).toEqual([]);
+});
+
+test("renderer spike completes its 360px max-font scripted trace", async ({ page }) => {
+  const consoleErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/spike.html?autorun=1&fontScale=2");
+  await expect(page.locator("[data-card-id]")).toHaveCount(18);
+  const output = page.getByTestId("spike-results");
+  await expect(output).toHaveAttribute("data-complete", "true", { timeout: 10_000 });
+  const metrics = JSON.parse((await output.textContent()) ?? "null") as {
+    frames: number;
+    durationMs: number;
+    inputToFirstFrameMs: number;
+    inputToFrameP95Ms: number;
+    p95FrameGapMs: number;
+    maxFrameGapMs: number;
+    longTasks: number | null;
+    longTaskSupported: boolean;
+    scrollDelta: number;
+    topCardId: string | null;
+    heapDeltaBytes: number | null;
+    heapSamplesBytes: number[] | null;
+    frameGapsMs: number[];
+    inputLatenciesMs: number[];
+  };
+  expect(metrics.frames).toBe(180);
+  expect(metrics.frameGapsMs).toHaveLength(179);
+  expect(metrics.inputLatenciesMs).toHaveLength(180);
+  for (const samples of [metrics.frameGapsMs, metrics.inputLatenciesMs]) {
+    expect(samples.every((value) => Number.isFinite(value) && value >= 0)).toBe(true);
+  }
+  for (const value of [
+    metrics.durationMs,
+    metrics.inputToFirstFrameMs,
+    metrics.inputToFrameP95Ms,
+    metrics.p95FrameGapMs,
+    metrics.maxFrameGapMs,
+  ]) {
+    expect(Number.isFinite(value)).toBe(true);
+    expect(value).toBeGreaterThanOrEqual(0);
+  }
+  expect(metrics.longTasks === null).toBe(!metrics.longTaskSupported);
+  if (metrics.longTasks !== null) expect(metrics.longTasks).toBeGreaterThanOrEqual(0);
+  if (metrics.heapSamplesBytes !== null) {
+    expect(metrics.heapSamplesBytes.length).toBeGreaterThanOrEqual(3);
+    expect(metrics.heapSamplesBytes.every(Number.isFinite)).toBe(true);
+    expect(metrics.heapDeltaBytes).not.toBeNull();
+  }
+  expect(metrics.scrollDelta).toBeGreaterThan(0);
+  expect(metrics.topCardId).toBe("spike_card_17");
+
+  const logicalLayout = await page.locator("[data-card-id]").evaluateAll((cards) =>
+    cards.map((card) => ({
+      id: (card as HTMLElement).dataset.cardId,
+      x: (card as HTMLElement).style.getPropertyValue("--logical-x"),
+      y: (card as HTMLElement).style.getPropertyValue("--logical-y"),
+    })),
+  );
+  for (const width of [390, 430, 360]) {
+    await page.setViewportSize({ width, height: width === 430 ? 900 : 800 });
+    const geometry = await page.getByTestId("spike-surface").evaluate((surface) => {
+      const bounds = surface.getBoundingClientRect();
+      const cards = Array.from(surface.querySelectorAll<HTMLElement>("[data-card-id]"));
+      return {
+        documentOverflow: document.documentElement.scrollWidth - window.innerWidth,
+        surfaceOverflow: surface.scrollWidth - surface.clientWidth,
+        reachableCards: cards.filter((card) => {
+          const boundsOfCard = card.getBoundingClientRect();
+          return boundsOfCard.left >= bounds.left && boundsOfCard.right <= bounds.right;
+        }).length,
+      };
+    });
+    expect(geometry.documentOverflow).toBeLessThanOrEqual(0);
+    expect(geometry.surfaceOverflow).toBeLessThanOrEqual(0);
+    expect(geometry.reachableCards).toBe(18);
+  }
+  await expect(page.locator("[data-card-id]")).toHaveCount(18);
+  expect(
+    await page.locator("[data-card-id]").evaluateAll((cards) =>
+      cards.map((card) => ({
+        id: (card as HTMLElement).dataset.cardId,
+        x: (card as HTMLElement).style.getPropertyValue("--logical-x"),
+        y: (card as HTMLElement).style.getPropertyValue("--logical-y"),
+      })),
+    ),
+  ).toEqual(logicalLayout);
+  expect(consoleErrors).toEqual([]);
+});
+
+test("renderer spike completes an armed manual pointer lifecycle", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/spike.html?fontScale=2&mode=manual");
+  const run = page.getByTestId("run-spike");
+  await expect(run).toHaveText("Arm physical-input trace");
+  await run.click();
+  await expect(run).toBeDisabled();
+
+  await page.evaluate(async () => {
+    const card = document.querySelector<HTMLElement>('[data-card-id="spike_card_17"]');
+    const surface = document.querySelector<HTMLElement>('[data-testid="spike-surface"]');
+    if (!card || !surface) throw new Error("Manual spike fixture is incomplete");
+    const cardRect = card.getBoundingClientRect();
+    const surfaceRect = surface.getBoundingClientRect();
+    const startX = cardRect.left + cardRect.width / 2;
+    const startY = cardRect.top + cardRect.height / 2;
+    const dispatch = (type: string, clientX: number, clientY: number) =>
+      card.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          clientX,
+          clientY,
+          isPrimary: true,
+          pointerId: 7,
+          pointerType: "touch",
+        }),
+      );
+    dispatch("pointerdown", startX, startY);
+    dispatch("pointermove", startX + 24, surfaceRect.bottom - 4);
+    dispatch("pointerup", startX + 24, surfaceRect.bottom - 4);
+  });
+
+  const output = page.getByTestId("spike-results");
+  await expect(output).toHaveAttribute("data-complete", "true");
+  const metrics = JSON.parse((await output.textContent()) ?? "null") as {
+    frames: number;
+    inputToFirstFrameMs: number;
+    inputToFrameP95Ms: number;
+    scrollDelta: number;
+    topCardId: string | null;
+  };
+  expect(metrics.frames).toBe(1);
+  expect(metrics.inputToFirstFrameMs).toBeGreaterThanOrEqual(0);
+  expect(metrics.inputToFrameP95Ms).toBeGreaterThanOrEqual(0);
+  expect(metrics.scrollDelta).toBeGreaterThan(0);
+  expect(metrics.topCardId).toBe("spike_card_17");
+  await expect(run).toBeEnabled();
+});
+
+test("production tabletop renderer preserves card identity, focus and safe content", async ({
+  page,
+}) => {
+  await page.goto("/renderer.html?unsafe=1");
+  await expect(page.getByTestId("tabletop")).toHaveAttribute("aria-label", "Sorting table");
+  await expect(page.locator("[data-container-id]")).toHaveCount(3);
+  await expect(page.locator("[data-card-id]")).toHaveCount(18);
+  expect(
+    await page
+      .locator("[data-shape]")
+      .evaluateAll((cards) => [
+        ...new Set(cards.map((card) => (card as HTMLElement).dataset.shape)),
+      ]),
+  ).toEqual(expect.arrayContaining(["rectangle", "circle", "portrait", "flag", "cutout"]));
+
+  const first = page.locator('[data-card-id="fixture_card_0"]');
+  await expect(first).toHaveText('<img src=x onerror="alert(1)">');
+  await expect(first.locator("img")).toHaveCount(0);
+  const overlap = await page.evaluate(() => {
+    const lower = document.querySelector<HTMLElement>('[data-card-id="fixture_card_16"]');
+    const upper = document.querySelector<HTMLElement>('[data-card-id="fixture_card_17"]');
+    if (!lower || !upper) throw new Error("Missing overlap fixture cards");
+    const bounds = upper.getBoundingClientRect();
+    const topCard = document
+      .elementsFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+      .map((element) => element.closest<HTMLElement>("[data-card-id]"))
+      .find((element) => element !== null);
+    return {
+      lowerZ: getComputedStyle(lower).zIndex,
+      upperZ: getComputedStyle(upper).zIndex,
+      topCardId: topCard?.dataset.cardId ?? null,
+    };
+  });
+  expect(overlap).toEqual({ lowerZ: "16", upperZ: "17", topCardId: "fixture_card_17" });
+  await first.focus();
+  const firstHandle = await first.elementHandle();
+  if (!firstHandle) throw new Error("Missing fixture card handle");
+  await page.evaluate(() => window.rendererFixture.update());
+  expect(
+    await page.evaluate(
+      (before) => document.querySelector('[data-card-id="fixture_card_0"]') === before,
+      firstHandle,
+    ),
+  ).toBe(true);
+  await expect(first).toBeFocused();
+  await expect(first.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
+    "data-container-id",
+    "food",
+  );
+  await expect(page.locator('[data-card-id="fixture_card_1"]')).toHaveAttribute(
+    "data-feedback",
+    "incorrect",
+  );
+  await expect(page.locator('[data-card-id="fixture_card_1"]')).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(page.locator('[data-card-id="fixture_card_1"]')).toHaveAttribute(
+    "aria-label",
+    /Incorrect placement/u,
+  );
+  await expect(page.locator('[data-card-id="fixture_card_1"] .table-card__feedback')).toHaveText(
+    "⚠ Incorrect placement",
+  );
+});
+
+test("production tabletop renderer remains reachable across responsive max-font layouts", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/renderer.html?pseudo=1&fontScale=2");
+  const initialLogical = await page.locator("[data-card-id]").evaluateAll((cards) =>
+    cards.map((card) => ({
+      id: (card as HTMLElement).dataset.cardId,
+      x: (card as HTMLElement).style.getPropertyValue("--logical-x"),
+      y: (card as HTMLElement).style.getPropertyValue("--logical-y"),
+    })),
+  );
+  for (const width of [360, 390, 430, 360]) {
+    await page.setViewportSize({ width, height: width === 430 ? 900 : 800 });
+    const readGeometry = () =>
+      page.getByTestId("tabletop").evaluate((tabletop) => {
+        const cards = Array.from(tabletop.querySelectorAll<HTMLElement>("[data-card-id]"));
+        return {
+          documentOverflow: document.documentElement.scrollWidth - window.innerWidth,
+          bounded: cards.filter((card) => {
+            const container = card.parentElement?.getBoundingClientRect();
+            const bounds = card.getBoundingClientRect();
+            if (!container) return false;
+            return (
+              bounds.left >= container.left - 0.5 &&
+              bounds.right <= container.right + 0.5 &&
+              bounds.top >= container.top - 0.5 &&
+              bounds.bottom <= container.bottom + 0.5
+            );
+          }).length,
+        };
+      });
+    await expect.poll(async () => (await readGeometry()).bounded).toBe(18);
+    const geometry = await readGeometry();
+    expect(geometry.documentOverflow).toBeLessThanOrEqual(0);
+  }
+  await expect
+    .poll(() =>
+      page
+        .locator("[data-cards-for]")
+        .evaluateAll((surfaces) =>
+          surfaces.every((surface) => (surface as HTMLElement).dataset.resizeObserved === "true"),
+        ),
+    )
+    .toBe(true);
+  expect(
+    await page.locator("[data-card-id]").evaluateAll((cards) =>
+      cards.map((card) => ({
+        id: (card as HTMLElement).dataset.cardId,
+        x: (card as HTMLElement).style.getPropertyValue("--logical-x"),
+        y: (card as HTMLElement).style.getPropertyValue("--logical-y"),
+      })),
+    ),
+  ).toEqual(initialLogical);
+  await expect(page.locator('[data-card-id="fixture_card_0"]')).toHaveCSS(
+    "transition-property",
+    "opacity",
+  );
+});
+
+test("pointer controller commits mouse drops and lower-edge tray coordinates", async ({ page }) => {
+  await page.goto("/renderer.html");
+  const card = '[data-card-id="fixture_card_17"]';
+  await dragCard(page, card, '[data-cards-for="food"]');
+  await expect(page.locator(`${card}[data-dragging]`)).toHaveCount(0);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  await expect(
+    page.locator(card).locator("xpath=ancestor::*[@data-container-id][1]"),
+  ).toHaveAttribute("data-container-id", "food");
+  const firstDrop = await page.evaluate(() => window.rendererFixture.lastDrop);
+  expect(firstDrop).toEqual(
+    expect.objectContaining({ cardId: "fixture_card_17", containerId: "food" }),
+  );
+  expect(Number.isInteger(firstDrop?.x)).toBe(true);
+  expect(Number.isInteger(firstDrop?.y)).toBe(true);
+  expect(firstDrop?.x).toBeGreaterThanOrEqual(0);
+  expect(firstDrop?.x).toBeLessThanOrEqual(10_000);
+  expect(firstDrop?.y).toBeGreaterThanOrEqual(0);
+  expect(firstDrop?.y).toBeLessThanOrEqual(10_000);
+
+  await dragCard(page, card, '[data-cards-for="table"]', "bottom");
+  await expect(
+    page.locator(card).locator("xpath=ancestor::*[@data-container-id][1]"),
+  ).toHaveAttribute("data-container-id", "table");
+  const lowerEdgeDrop = await page.evaluate(() => window.rendererFixture.lastDrop);
+  expect(lowerEdgeDrop?.containerId).toBe("table");
+  expect(lowerEdgeDrop?.y).toBeGreaterThan(9000);
+  expect(
+    await page.evaluate(() => window.rendererFixture.dragEvents.map(({ type }) => type)),
+  ).toEqual(expect.arrayContaining(["drag_started", "drop_committed"]));
+});
+
+test("overlap recovery lifts every stacked card through focus and repeated touch", async ({
+  page,
+}) => {
+  await page.goto("/renderer.html");
+  const lower = page.locator('[data-card-id="fixture_card_16"]');
+  const upper = page.locator('[data-card-id="fixture_card_17"]');
+  await lower.focus();
+  await expect(lower).toHaveCSS("z-index", "100");
+  expect(
+    await lower.evaluate((card) => {
+      const bounds = card.getBoundingClientRect();
+      return document
+        .elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+        ?.closest<HTMLElement>("[data-card-id]")?.dataset.cardId;
+    }),
+  ).toBe("fixture_card_16");
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+
+  const overlap = await upper.boundingBox();
+  if (!overlap) throw new Error("Missing overlap recovery geometry");
+  const x = overlap.x + overlap.width / 2;
+  const y = overlap.y + overlap.height / 2;
+  await dispatchTouchPointer(page, "pointerdown", x, y, 41);
+  await dispatchTouchPointer(page, "pointerup", x, y, 41);
+  await dispatchTouchPointer(page, "pointerdown", x, y, 42);
+  await dispatchTouchPointer(page, "pointermove", x + 2, y + 2, 42);
+  const target = await page.locator('[data-cards-for="food"]').boundingBox();
+  if (!target) throw new Error("Missing overlap recovery target");
+  await dispatchTouchPointer(
+    page,
+    "pointermove",
+    target.x + target.width / 2,
+    target.y + target.height / 2,
+    42,
+  );
+  await expect(page.locator('[data-drag-layer-for="fixture_card_16"]')).toHaveCount(1);
+  await dispatchTouchPointer(
+    page,
+    "pointerup",
+    target.x + target.width / 2,
+    target.y + target.height / 2,
+    42,
+  );
+  await expect(lower.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
+    "data-container-id",
+    "food",
+  );
+  await expect(upper.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
+    "data-container-id",
+    "table",
+  );
+});
+
+test("randomized overlap stacks keep every card recoverable through focus", async ({ page }) => {
+  await page.goto("/renderer.html");
+  const result = await page.evaluate(() => {
+    const cards = [10, 11, 12].map((index) =>
+      document.querySelector<HTMLElement>(`[data-card-id="fixture_card_${index}"]`),
+    );
+    const surface = document.querySelector<HTMLElement>('[data-cards-for="table"]');
+    if (!surface || cards.some((card) => !card))
+      throw new Error("Missing randomized stack fixtures");
+    surface.scrollIntoView({ block: "start" });
+    for (const card of surface.querySelectorAll<HTMLElement>("[data-card-id]")) {
+      if (!cards.includes(card)) card.style.visibility = "hidden";
+    }
+    const surfaceBounds = surface.getBoundingClientRect();
+    const availableWidth = Math.max(1, Math.min(surface.clientWidth, window.innerWidth) - 200);
+    const availableHeight = Math.max(1, Math.min(surface.clientHeight, window.innerHeight) - 160);
+    let seed = 0x5eed1234;
+    const random = (): number => {
+      seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+      return seed / 0x1_0000_0000;
+    };
+    const failures: string[] = [];
+    for (let trial = 0; trial < 24; trial += 1) {
+      const centerX = 100 + Math.floor(random() * availableWidth);
+      const centerY = 80 + Math.floor(random() * availableHeight);
+      const ordered = [...cards].sort(() => random() - 0.5) as HTMLElement[];
+      ordered.forEach((card, index) => {
+        card.style.left = `${centerX - card.offsetWidth / 2}px`;
+        card.style.top = `${centerY - card.offsetHeight / 2}px`;
+        card.style.setProperty("--card-z", String(index + 1));
+      });
+      const probe = ordered[0]?.getBoundingClientRect();
+      if (!probe) throw new Error("Missing randomized overlap bounds");
+      const x = surfaceBounds.left + centerX;
+      const y = surfaceBounds.top + centerY;
+      for (const card of ordered) {
+        card.focus({ preventScroll: true });
+        const hit = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-card-id]");
+        if (hit !== card) failures.push(`${trial}:${card.dataset.cardId}:${hit?.dataset.cardId}`);
+        card.blur();
+      }
+    }
+    return { failures, trials: 24 };
+  });
+  expect(result).toEqual({ failures: [], trials: 24 });
+});
+
+test("edge auto-scroll runs while held and resize cancels transient geometry", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 500 });
+  await page.goto("/renderer.html");
+  const card = await page.locator('[data-card-id="fixture_card_17"]').boundingBox();
+  if (!card) throw new Error("Missing edge-scroll card geometry");
+  await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(180, 496, { steps: 6 });
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 390, height: 520 });
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  await expect(page.locator("[data-dragging]")).toHaveCount(0);
+  expect(await page.evaluate(() => window.rendererFixture.lastDrop)).toBeNull();
+  await page.mouse.up();
+});
+
+test("orientation change cancels an active drag without committing placement", async ({ page }) => {
+  await page.goto("/renderer.html");
+  const card = await page.locator('[data-card-id="fixture_card_17"]').boundingBox();
+  if (!card) throw new Error("Missing orientation-change card geometry");
+  const x = card.x + card.width / 2;
+  const y = card.y + card.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y + 40);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
+  await page.evaluate(() => window.dispatchEvent(new Event("orientationchange")));
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  await expect(page.locator("[data-dragging]")).toHaveCount(0);
+  expect(await page.evaluate(() => window.rendererFixture.lastDrop)).toBeNull();
+  expect(await page.evaluate(() => window.rendererFixture.dragEvents.at(-1))).toEqual(
+    expect.objectContaining({ type: "drag_cancelled", cardId: "fixture_card_17" }),
+  );
+  await page.mouse.up();
+});
+
+test("pointer controller keeps taps neutral and returns a missed drop", async ({ page }) => {
+  await page.goto("/renderer.html");
+  const card = page.locator('[data-card-id="fixture_card_17"]');
+  const cardBounds = await card.boundingBox();
+  if (!cardBounds) throw new Error("Missing tap fixture geometry");
+  await page.mouse.click(cardBounds.x + cardBounds.width / 2, cardBounds.y + cardBounds.height / 2);
+  expect(await page.evaluate(() => window.rendererFixture.lastDrop)).toBeNull();
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+
+  await dragCard(page, '[data-card-id="fixture_card_17"]', ".tabletop__title");
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  await expect(card.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
+    "data-container-id",
+    "table",
+  );
+  expect(await page.evaluate(() => window.rendererFixture.dragEvents.at(-1))).toEqual(
+    expect.objectContaining({ type: "drop_rejected", reason: "miss" }),
+  );
+
+  await page.evaluate(() => {
+    const zones = ["food", "not_food"].map((id) =>
+      document.querySelector<HTMLElement>(`[data-container-id="${id}"]`),
+    );
+    if (zones.some((zone) => !zone)) throw new Error("Missing ambiguous drop fixtures");
+    zones.forEach((zone, index) => {
+      if (!zone) return;
+      Object.assign(zone.style, {
+        position: "fixed",
+        left: "60px",
+        top: "180px",
+        width: "260px",
+        height: "360px",
+        zIndex: String(20 + index),
+      });
+    });
+  });
+  await dragCard(page, '[data-card-id="fixture_card_17"]', '[data-cards-for="food"]');
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  await expect(card.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
+    "data-container-id",
+    "table",
+  );
+  expect(await page.evaluate(() => window.rendererFixture.dragEvents.at(-1))).toEqual(
+    expect.objectContaining({ type: "drop_rejected", reason: "miss" }),
+  );
+});
+
+test("pointer controller rejects secondary pointers and cleans cancellation routes", async ({
+  page,
+}) => {
+  await page.goto("/renderer.html");
+  await page.evaluate(() => {
+    const primary = document.querySelector<HTMLElement>('[data-card-id="fixture_card_17"]');
+    const secondary = document.querySelector<HTMLElement>('[data-card-id="fixture_card_16"]');
+    if (!primary || !secondary) throw new Error("Missing pointer fixtures");
+    const first = primary.getBoundingClientRect();
+    const second = secondary.getBoundingClientRect();
+    const send = (element: HTMLElement, type: string, pointerId: number, x: number, y: number) =>
+      element.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          button: type === "pointerdown" ? 0 : -1,
+          clientX: x,
+          clientY: y,
+          isPrimary: pointerId === 1,
+          pointerId,
+          pointerType: "touch",
+        }),
+      );
+    send(primary, "pointerdown", 1, first.left + 20, first.top + 20);
+    send(primary, "pointermove", 1, first.left + 60, first.top + 60);
+    send(secondary, "pointerdown", 2, second.left + 20, second.top + 20);
+    send(secondary, "pointermove", 2, second.left + 80, second.top + 80);
+  });
+  await expect(page.locator('[data-drag-layer-for="fixture_card_17"]')).toHaveCount(1);
+  await expect(page.locator('[data-drag-layer-for="fixture_card_16"]')).toHaveCount(0);
+  await page.locator('[data-card-id="fixture_card_17"]').dispatchEvent("pointercancel", {
+    pointerId: 1,
+    pointerType: "touch",
+    isPrimary: true,
+  });
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  await expect(page.locator("[data-card-id][data-dragging]")).toHaveCount(0);
+  expect(await page.evaluate(() => window.rendererFixture.dragEvents.at(-1)?.type)).toBe(
+    "drag_cancelled",
+  );
+
+  await page.evaluate(() => {
+    const card = document.querySelector<HTMLElement>('[data-card-id="fixture_card_17"]');
+    if (!card) throw new Error("Missing lost-capture fixture");
+    const bounds = card.getBoundingClientRect();
+    for (const [type, offset] of [
+      ["pointerdown", 0],
+      ["pointermove", 50],
+    ] as const) {
+      card.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          button: type === "pointerdown" ? 0 : -1,
+          clientX: bounds.left + 20 + offset,
+          clientY: bounds.top + 20 + offset,
+          isPrimary: true,
+          pointerId: 3,
+          pointerType: "pen",
+        }),
+      );
+    }
+    card.dispatchEvent(
+      new PointerEvent("lostpointercapture", {
+        bubbles: true,
+        isPrimary: true,
+        pointerId: 3,
+        pointerType: "pen",
+      }),
+    );
+  });
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+
+  await page.evaluate(() => {
+    const card = document.querySelector<HTMLElement>('[data-card-id="fixture_card_17"]');
+    if (!card) throw new Error("Missing visibility fixture");
+    const bounds = card.getBoundingClientRect();
+    card.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        clientX: bounds.left + 20,
+        clientY: bounds.top + 20,
+        isPrimary: true,
+        pointerId: 4,
+        pointerType: "touch",
+      }),
+    );
+    card.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        button: -1,
+        clientX: bounds.left + 70,
+        clientY: bounds.top + 70,
+        isPrimary: true,
+        pointerId: 4,
+        pointerType: "touch",
+      }),
+    );
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+});
+
+test("pointer controller contains slow, rejected and disposed routes", async ({ page }) => {
+  await page.goto("/renderer.html?slowDrop=1");
+  await dragCard(page, '[data-card-id="fixture_card_17"]', '[data-cards-for="food"]');
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
+  await expect(
+    page
+      .locator('[data-card-id="fixture_card_17"]')
+      .locator("xpath=ancestor::*[@data-container-id][1]"),
+  ).toHaveAttribute("data-container-id", "food");
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+
+  await page.goto("/renderer.html?rejectDrop=1");
+  await dragCard(page, '[data-card-id="fixture_card_17"]', '[data-cards-for="food"]');
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  await expect(
+    page
+      .locator('[data-card-id="fixture_card_17"]')
+      .locator("xpath=ancestor::*[@data-container-id][1]"),
+  ).toHaveAttribute("data-container-id", "table");
+
+  await page.evaluate(() => {
+    const card = document.querySelector<HTMLElement>('[data-card-id="fixture_card_17"]');
+    if (!card) throw new Error("Missing dispose fixture card");
+    const bounds = card.getBoundingClientRect();
+    card.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        clientX: bounds.left + 20,
+        clientY: bounds.top + 20,
+        isPrimary: true,
+        pointerId: 9,
+        pointerType: "touch",
+      }),
+    );
+    card.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        button: -1,
+        clientX: bounds.left + 80,
+        clientY: bounds.top + 80,
+        isPrimary: true,
+        pointerId: 9,
+        pointerType: "touch",
+      }),
+    );
+    window.rendererFixture.dispose();
+  });
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  await expect(page.locator("[data-dragging]")).toHaveCount(0);
+});
+
+test("pending drops abort on background and controller disposal without late commits", async ({
+  page,
+}) => {
+  const card = '[data-card-id="fixture_card_17"]';
+  await page.goto("/renderer.html?slowDrop=1");
+  await dragCard(page, card, '[data-cards-for="food"]');
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  // E2E-01 fault-injection settle: prove the 150 ms delayed handler cannot commit late.
+  await page.waitForTimeout(180);
+  await expect(
+    page.locator(card).locator("xpath=ancestor::*[@data-container-id][1]"),
+  ).toHaveAttribute("data-container-id", "table");
+  expect(await page.evaluate(() => window.rendererFixture.lastDrop)).toBeNull();
+  expect(
+    await page.evaluate(() =>
+      window.rendererFixture.dragEvents.some(({ type }) => type === "drop_committed"),
+    ),
+  ).toBe(false);
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      value: "visible",
+    });
+  });
+  await dragCard(page, card, '[data-cards-for="food"]');
+  await expect(
+    page.locator(card).locator("xpath=ancestor::*[@data-container-id][1]"),
+  ).toHaveAttribute("data-container-id", "food");
+
+  await page.goto("/renderer.html?slowDrop=1");
+  await dragCard(page, card, '[data-cards-for="food"]');
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
+  await page.evaluate(() => window.rendererFixture.disposeController());
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  // E2E-01 fault-injection settle: prove the 150 ms delayed handler cannot commit late.
+  await page.waitForTimeout(180);
+  await expect(
+    page.locator(card).locator("xpath=ancestor::*[@data-container-id][1]"),
+  ).toHaveAttribute("data-container-id", "table");
+  expect(await page.evaluate(() => window.rendererFixture.lastDrop)).toBeNull();
+  expect(
+    await page.evaluate(() =>
+      window.rendererFixture.dragEvents.some(({ type }) => type === "drop_committed"),
+    ),
+  ).toBe(false);
+});
+
+test("gameplay check, correction, completion and replay preserve the best result", async ({
+  page,
+}) => {
+  await page.goto("/gameplay.html");
+  const check = page.getByTestId("check-session");
+  const status = page.getByTestId("gameplay-status");
+  await expect(check).toBeDisabled();
+  await expect(page.getByTestId("next-level")).toBeHidden();
+  await expect(status).toHaveText("2 cards left to place.");
+  await expect(page.getByTestId("gameplay-explanations").locator("li")).toHaveCount(0);
+
+  await dragCard(page, '[data-card-id="apple"]', '[data-cards-for="not_food"]');
+  await dragCard(page, '[data-card-id="stone"]', '[data-cards-for="not_food"]');
+  await expect(check).toBeEnabled();
+  await expect(status).toHaveText("Ready to check.");
+  const appleBeforeCheck = await page.locator('[data-card-id="apple"]').evaluate((card) => ({
+    parent: card.parentElement?.dataset.cardsFor,
+    x: (card as HTMLElement).dataset.logicalX,
+    y: (card as HTMLElement).dataset.logicalY,
+  }));
+  await check.click();
+  await expect(status).toHaveText("1 card needs another place.");
+  await expect(page.locator("#gameplay-root")).toHaveAttribute(
+    "data-audio-cues",
+    /card_lift.*card_drop.*check_incorrect/u,
+  );
+  await expect(page.locator("#gameplay-root")).toHaveAttribute(
+    "data-haptic-cues",
+    /card_lift.*drop_target.*card_drop.*check_incorrect/u,
+  );
+  await expect(page.locator('[data-card-id="apple"]')).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator('[data-card-id="apple"]')).toBeFocused();
+  await expect(page.getByTestId("gameplay-result")).toBeHidden();
+  expect(
+    await page.locator('[data-card-id="apple"]').evaluate((card) => ({
+      parent: card.parentElement?.dataset.cardsFor,
+      x: (card as HTMLElement).dataset.logicalX,
+      y: (card as HTMLElement).dataset.logicalY,
+    })),
+  ).toEqual(appleBeforeCheck);
+
+  await page.locator('[data-card-id="apple"]').focus();
+  await dragCard(page, '[data-card-id="apple"]', '[data-cards-for="food"]');
+  await expect(page.locator('[data-card-id="apple"]')).not.toHaveAttribute("aria-invalid", "true");
+  await check.click();
+  const result = page.getByTestId("gameplay-result");
+  await expect(status).toHaveText("Level complete.");
+  await expect(page.locator("#gameplay-root")).toHaveAttribute("data-audio-cues", /level_success/u);
+  await expect(result).toBeVisible();
+  await expect(result.getByRole("heading", { name: "Level complete" })).toBeFocused();
+  await expect(page.getByTestId("gameplay-completion")).toHaveText(
+    "Everything is in the right place.",
+  );
+  await expect(page.getByTestId("gameplay-explanations").locator("li")).toHaveText([
+    "An apple is edible fruit.",
+    "A stone is not food.",
+  ]);
+  await expect(page.getByTestId("gameplay-score")).toHaveText("Checks: 2. Best: 2.");
+  await expect(check).toBeDisabled();
+  await expect(page.getByTestId("next-level")).toBeEnabled();
+
+  const stone = page.locator('[data-card-id="stone"]');
+  const completedPlacement = await stone.evaluate((card) => ({
+    parent: card.parentElement?.dataset.cardsFor,
+    x: (card as HTMLElement).dataset.logicalX,
+    y: (card as HTMLElement).dataset.logicalY,
+  }));
+  const completedStone = await stone.boundingBox();
+  const food = await page.locator('[data-cards-for="food"]').boundingBox();
+  if (!completedStone || !food) throw new Error("Missing completed flow geometry");
+  await page.mouse.move(
+    completedStone.x + completedStone.width / 2,
+    completedStone.y + completedStone.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(food.x + food.width / 2, food.y + food.height / 2);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  expect(
+    await stone.evaluate((card) => ({
+      parent: card.parentElement?.dataset.cardsFor,
+      x: (card as HTMLElement).dataset.logicalX,
+      y: (card as HTMLElement).dataset.logicalY,
+    })),
+  ).toEqual(completedPlacement);
+  await expect(status).toHaveText("Level complete.");
+  await page.getByTestId("next-level").click();
+  await expect(page.locator("#gameplay-root")).toHaveAttribute("data-next-requested", "true");
+
+  await page.getByTestId("replay-session").click();
+  await expect(result).toBeHidden();
+  await expect(page.getByTestId("next-level")).toBeHidden();
+  await expect(page.locator('[data-card-id="apple"]')).toBeFocused();
+  await expect(check).toBeDisabled();
+  await dragCard(page, '[data-card-id="apple"]', '[data-cards-for="food"]');
+  await dragCard(page, '[data-card-id="stone"]', '[data-cards-for="not_food"]');
+  await check.click();
+  await expect(page.getByTestId("gameplay-score")).toHaveText("Checks: 1. Best: 1.");
+});
+
+test("navigation policies, modal Back order and owned reset remain deterministic", async ({
+  page,
+}) => {
+  await page.goto("/navigation.html?firstRun=1");
+  await expect(page.locator("html")).toHaveAttribute("data-settings-applied", "true");
+  await expect(page.getByRole("heading", { name: "Level first_level" })).toBeVisible();
+  await expect(page.getByTestId("context-onboarding")).toContainText(
+    "Move each card to a category",
+  );
+  await expect(page.getByText(/account|notification permission/iu)).toHaveCount(0);
+  await page.getByRole("button", { name: "Got it" }).click();
+  await expect(page.locator("#navigation-root")).toHaveAttribute("data-audio-cues", /ui_confirm/u);
+
+  const settings = page.getByTestId("open-settings");
+  await settings.focus();
+  await settings.click();
+  const dialog = page.getByTestId("navigation-modal");
+  await expect(dialog).toHaveAttribute("role", "dialog");
+  await expect(dialog.getByRole("heading", { name: "Settings" })).toBeFocused();
+  await expect(page.getByTestId("navigation-page")).toHaveAttribute("inert", "");
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+  await page
+    .getByTestId("open-settings")
+    .evaluate((button) => button.dispatchEvent(new FocusEvent("focusin", { bubbles: true })));
+  await expect(dialog.getByRole("heading", { name: "Settings" })).toBeFocused();
+  await dialog.getByRole("checkbox", { name: "Sound" }).uncheck();
+  await dialog.getByRole("checkbox", { name: "Haptics" }).uncheck();
+  await dialog.getByRole("button", { name: "Close" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("checkbox", { name: "Sound" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(settings).toBeFocused();
+  await expect(page.getByTestId("navigation-page")).not.toHaveAttribute("inert", "");
+
+  await page.getByTestId("request-restart").click();
+  await expect(dialog.getByRole("heading", { name: "Restart level?" })).toBeFocused();
+  await page.evaluate(() => history.back());
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Level first_level" })).toBeVisible();
+  await page.evaluate(() => history.back());
+  await expect(page.getByRole("heading", { name: "Levels" })).toBeVisible();
+  await page.evaluate(() => history.back());
+  await expect(page.locator("#navigation-root")).toHaveAttribute("data-exit-requested", "true");
+
+  await page.evaluate(() => {
+    for (const suffix of ["primary", "backup", "pending", "quarantine"])
+      localStorage.setItem(`sortoria.fixture.progress.${suffix}`, `owned-${suffix}`);
+    localStorage.setItem("sortoria.fixture.settings.primary", "owned-settings");
+    localStorage.setItem("third.party", "keep");
+  });
+  await page.getByTestId("request-reset").click();
+  await page.getByTestId("confirm-modal").click();
+  expect(
+    await page.evaluate(() => ({
+      progress: ["primary", "backup", "pending", "quarantine"].map((suffix) =>
+        localStorage.getItem(`sortoria.fixture.progress.${suffix}`),
+      ),
+      settings: localStorage.getItem("sortoria.fixture.settings.primary"),
+      thirdParty: localStorage.getItem("third.party"),
+    })),
+  ).toEqual({ progress: [null, null, null, null], settings: null, thirdParty: "keep" });
+  await expect(page.locator("#navigation-root")).toHaveAttribute("data-reset-confirmed", "true");
+
+  await page.goto("/navigation.html");
+  await expect(page.getByRole("heading", { name: "Levels" })).toBeVisible();
+  await expect(page.getByTestId("context-onboarding")).toHaveCount(0);
+  await page.goto("/navigation.html?resume=resumed_level");
+  await expect(page.getByRole("heading", { name: "Level resumed_level" })).toBeVisible();
+});
+
+test("persisted feedback settings apply before the first runtime cue", async ({ page }) => {
+  await page.goto("/navigation.html");
+  await page.getByTestId("open-settings").click();
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator("#navigation-root")).toHaveAttribute("data-audio-cues", /ui_back/u);
+
+  await page.getByTestId("open-settings").click();
+  await page.getByRole("checkbox", { name: "Sound" }).uncheck();
+  await page.getByRole("checkbox", { name: "Haptics" }).uncheck();
+  await page.reload();
+  await page.getByTestId("open-settings").click();
+  await expect(page.getByRole("checkbox", { name: "Sound" })).not.toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Haptics" })).not.toBeChecked();
+
+  await page.goto("/gameplay.html");
+  await page.locator('[data-card-id="apple"]').click();
+  await page.locator('[data-destination-id="food"]').click();
+  await expect(page.locator("#gameplay-root")).not.toHaveAttribute("data-audio-cues", /.+/u);
+  await expect(page.locator("#gameplay-root")).not.toHaveAttribute("data-haptic-cues", /.+/u);
+
+  await page.goto("/navigation.html");
+  await page.getByTestId("open-settings").click();
+  await page.getByRole("checkbox", { name: "Sound" }).check();
+  await page.goto("/gameplay.html");
+  await page.locator('[data-card-id="apple"]').click();
+  await page.locator('[data-destination-id="food"]').click();
+  await expect(page.locator("#gameplay-root")).toHaveAttribute("data-audio-cues", /card_drop/u);
+  await expect(page.locator("#gameplay-root")).not.toHaveAttribute("data-haptic-cues", /.+/u);
+});
+
+test("progress reload, corruption, interrupted write and future version stay safe", async ({
+  page,
+}) => {
+  const primary = "sortoria.fixture.progress.primary";
+  const backup = "sortoria.fixture.progress.backup";
+  const pending = "sortoria.fixture.progress.pending";
+  const quarantine = "sortoria.fixture.progress.quarantine";
+
+  await page.goto("/gameplay.html");
+  await completeGameplayWithAccessibleMove(page);
+  expect(
+    await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "null"), primary),
+  ).toMatchObject({
+    schemaVersion: 3,
+    contentVersion: "flow-fixture-1",
+    bestResults: { flow_fixture: { checks: 1 } },
+  });
+  await page.reload();
+  await expect(page.locator("#gameplay-root")).toHaveAttribute("data-progress-source", "primary");
+  await expect(page.locator("#gameplay-root")).toHaveAttribute(
+    "data-progress-best",
+    /flow_fixture/u,
+  );
+
+  await page.evaluate(
+    ({ primary, backup }) => {
+      localStorage.setItem(primary, "{broken");
+      localStorage.removeItem(backup);
+    },
+    { primary, backup },
+  );
+  await page.reload();
+  await expect(page.locator("#gameplay-root")).toHaveAttribute("data-progress-issue", "invalid");
+  expect(await page.evaluate((key) => localStorage.getItem(key), quarantine)).toBe("{broken");
+
+  const recovered = JSON.stringify({
+    schemaVersion: 3,
+    contentVersion: "flow-fixture-1",
+    bestResults: { flow_fixture: { checks: 4 } },
+  });
+  await page.evaluate(
+    ({ primary, backup, pending, recovered }) => {
+      localStorage.removeItem(primary);
+      localStorage.removeItem(backup);
+      localStorage.setItem(pending, recovered);
+    },
+    { primary, backup, pending, recovered },
+  );
+  await page.reload();
+  await expect(page.locator("#gameplay-root")).toHaveAttribute("data-progress-source", "primary");
+  expect(await page.evaluate((key) => localStorage.getItem(key), pending)).toBeNull();
+  expect(await page.evaluate((key) => localStorage.getItem(key), primary)).toBe(recovered);
+
+  const future = JSON.stringify({
+    schemaVersion: 99,
+    contentVersion: "future-content",
+    bestResults: { future_level: { checks: 1 } },
+  });
+  await page.evaluate(
+    ({ primary, backup, future }) => {
+      localStorage.setItem(primary, future);
+      localStorage.removeItem(backup);
+    },
+    { primary, backup, future },
+  );
+  await page.reload();
+  await expect(page.locator("#gameplay-root")).toHaveAttribute(
+    "data-progress-write-policy",
+    "preserve_existing",
+  );
+  await completeGameplayWithAccessibleMove(page);
+  expect(await page.evaluate((key) => localStorage.getItem(key), primary)).toBe(future);
+});
+
+test("reset clears completed progress and every owned document before reload", async ({ page }) => {
+  await page.goto("/gameplay.html");
+  await completeGameplayWithAccessibleMove(page);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("sortoria.fixture.progress.primary")))
+    .not.toBeNull();
+
+  await page.goto("/navigation.html");
+  await page.evaluate(() => localStorage.setItem("third.party", "keep"));
+  await page.getByTestId("request-reset").click();
+  await page.getByTestId("confirm-modal").click();
+  await expect(page.locator("#navigation-root")).toHaveAttribute("data-reset-confirmed", "true");
+  expect(
+    await page.evaluate(() => ({
+      owned: ["primary", "backup", "pending", "quarantine"].map((suffix) =>
+        localStorage.getItem(`sortoria.fixture.progress.${suffix}`),
+      ),
+      unrelated: localStorage.getItem("third.party"),
+    })),
+  ).toEqual({ owned: [null, null, null, null], unrelated: "keep" });
+
+  await page.goto("/gameplay.html");
+  await expect(page.locator("#gameplay-root")).toHaveAttribute("data-progress-best", "{}");
+  await expect(page.locator("#gameplay-root")).toHaveAttribute("data-progress-source", "memory");
+});
+
+test("keyboard move flow completes a level without drag, color or sound", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/gameplay.html?fontScale=2");
+  const apple = page.getByRole("button", { name: /Apple\. Cards\. Activate to move/u });
+  await apple.focus();
+  await page.keyboard.press("Enter");
+  const move = page.getByTestId("accessible-move");
+  await expect(move).toHaveAttribute("role", "dialog");
+  await expect(move.getByRole("heading", { name: "Move Apple" })).toBeFocused();
+  await expectMinimumInteractiveTargets(page);
+  await move.getByRole("button", { name: "Food", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: /Apple\. Food\. Activate to move/u }),
+  ).toBeFocused();
+  await expect(page.getByTestId("move-announcement")).toHaveText("Apple moved to Food.");
+
+  const stone = page.getByRole("button", { name: /Stone\. Cards\. Activate to move/u });
+  await stone.focus();
+  await page.keyboard.press("Enter");
+  await expect(move.getByRole("heading", { name: "Move Stone" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(stone).toBeFocused();
+  await page.keyboard.press("Enter");
+  await move.getByRole("button", { name: "Not food", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("move-announcement")).toHaveText("Stone moved to Not food.");
+  await expect(page.getByTestId("gameplay-status")).toHaveText("Ready to check.");
+
+  await expectMinimumInteractiveTargets(page);
+  expect(
+    await page.getByTestId("tabletop").evaluate((table) => table.getBoundingClientRect().width),
+  ).toBeGreaterThanOrEqual(320);
+  await page.getByTestId("check-session").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("gameplay-result")).toBeVisible();
+  await expect(move).toBeHidden();
+  await expect(page.locator('[data-card-id="apple"]')).not.toHaveAttribute(
+    "aria-label",
+    /Activate to move/u,
+  );
+  await expect(page.locator('[data-card-id="apple"]')).not.toHaveAttribute(
+    "aria-haspopup",
+    "dialog",
+  );
+});
+
+test("background closes accessible move UI and restores stable card focus", async ({ page }) => {
+  await page.goto("/gameplay.html");
+  const apple = page.locator('[data-card-id="apple"]');
+  await apple.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("accessible-move")).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.getByTestId("accessible-move")).toBeHidden();
+  await expect(apple).toBeFocused();
+});
+
+test("accessible move copy and layout survive the pseudolocale", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/gameplay.html?fontScale=2&pseudo=1");
+  const apple = page.locator('[data-card-id="apple"]');
+  await expect(apple).toHaveAttribute("aria-label", /⟦!!/u);
+  await apple.focus();
+  await page.keyboard.press("Enter");
+  const move = page.getByTestId("accessible-move");
+  await expect(move.getByRole("heading")).toContainText("⟦!!");
+  const destination = move.locator('[data-destination-id="food"]');
+  await expect(destination).toContainText("⟦!!");
+  await expectMinimumInteractiveTargets(page);
+  await destination.click();
+  await expect(page.getByTestId("move-announcement")).toContainText("⟦!!");
+  await expect(apple).toBeFocused();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("gameplay and modal navigation pass automated accessibility scans", async ({ page }) => {
+  await page.goto("/gameplay.html");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: /Apple\. Cards\. Activate to move/u }).click();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/navigation.html?fontScale=2");
+  await page.getByTestId("open-settings").click();
+  await expectMinimumInteractiveTargets(page);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});

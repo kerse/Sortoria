@@ -1,0 +1,233 @@
+import type { CardDefinition, CategoryDefinition } from "@sortoria/game-contracts";
+import type { CardSessionState } from "@sortoria/game-core";
+import { logicalPlacementProperties, projectPlacement, resolveCssLength } from "./geometry.js";
+import type { TableRenderer, TableRendererModel } from "./types.js";
+
+type ContainerView = Readonly<{
+  root: HTMLElement;
+  heading: HTMLElement;
+  cards: HTMLElement;
+}>;
+
+function clear(element: Element): void {
+  while (element.firstChild) element.firstChild.remove();
+}
+
+function setText(element: HTMLElement, value: string): void {
+  if (element.textContent !== value) element.textContent = value;
+}
+
+function createContainer(document: Document, id: string, kind: "tray" | "zone"): ContainerView {
+  const root = document.createElement("section");
+  root.className = `table-container table-container--${kind}`;
+  root.dataset.containerId = id;
+  const heading = document.createElement("h2");
+  heading.className = "table-container__heading";
+  const cards = document.createElement("div");
+  cards.className = "table-container__cards";
+  cards.dataset.cardsFor = id;
+  root.append(heading, cards);
+  return { root, heading, cards };
+}
+
+function updateCard(
+  element: HTMLButtonElement,
+  definition: CardDefinition,
+  state: CardSessionState,
+  model: TableRendererModel,
+): void {
+  const label = model.localize(definition.titleKey);
+  let labelElement = element.querySelector<HTMLElement>(".table-card__label");
+  let feedbackElement = element.querySelector<HTMLElement>(".table-card__feedback");
+  if (!labelElement || !feedbackElement) {
+    labelElement = element.ownerDocument.createElement("span");
+    labelElement.className = "table-card__label";
+    feedbackElement = element.ownerDocument.createElement("span");
+    feedbackElement.className = "table-card__feedback";
+    element.append(labelElement, feedbackElement);
+  }
+  setText(labelElement, label);
+  const accessibleLabel = model.localize(definition.accessibilityKey ?? definition.titleKey);
+  const incorrect = model.session.feedback[definition.id] === "incorrect";
+  const containerLabel =
+    state.placement.containerId === model.session.layoutProfile.initialContainerId
+      ? model.copy.trayLabel
+      : model.localize(
+          model.level.categories.find(({ id }) => id === state.placement.containerId)?.titleKey ??
+            definition.titleKey,
+        );
+  feedbackElement.hidden = !incorrect;
+  setText(feedbackElement, incorrect ? `⚠ ${model.copy.incorrectLabel}` : "");
+  element.setAttribute(
+    "aria-label",
+    [
+      accessibleLabel,
+      containerLabel,
+      incorrect ? model.copy.incorrectLabel : undefined,
+      model.copy.moveActionLabel,
+    ]
+      .filter((part) => part !== undefined)
+      .join(". "),
+  );
+  if (model.copy.moveActionLabel) element.setAttribute("aria-haspopup", "dialog");
+  else element.removeAttribute("aria-haspopup");
+  if (incorrect) element.setAttribute("aria-invalid", "true");
+  else element.removeAttribute("aria-invalid");
+  element.dataset.cardId = definition.id;
+  element.dataset.shape = definition.visual?.shape ?? "rectangle";
+  element.dataset.feedback = incorrect ? "incorrect" : "none";
+  element.dataset.logicalX = String(state.placement.x);
+  element.dataset.logicalY = String(state.placement.y);
+  const properties = logicalPlacementProperties(state.placement, state.rotation);
+  element.style.setProperty("--logical-x", properties["--logical-x"]);
+  element.style.setProperty("--logical-y", properties["--logical-y"]);
+  element.style.setProperty("--card-rotation", properties["--card-rotation"]);
+  element.style.setProperty("--card-z", properties.zIndex);
+}
+
+function categoryOrder(left: CategoryDefinition, right: CategoryDefinition): number {
+  if (left.order !== right.order) return left.order - right.order;
+  return left.id.localeCompare(right.id);
+}
+
+class DomTableRenderer implements TableRenderer {
+  readonly #document: Document;
+  readonly #mount: HTMLElement;
+  readonly #table: HTMLElement;
+  readonly #title: HTMLElement;
+  readonly #containersRoot: HTMLElement;
+  readonly #cards = new Map<string, HTMLButtonElement>();
+  readonly #containers = new Map<string, ContainerView>();
+  readonly #resizeObserver: ResizeObserver | undefined;
+  #disposed = false;
+
+  constructor(document: Document, mount: HTMLElement) {
+    this.#document = document;
+    this.#mount = mount;
+    this.#table = document.createElement("section");
+    this.#table.className = "tabletop";
+    this.#table.dataset.testid = "tabletop";
+    this.#title = document.createElement("h1");
+    this.#title.className = "tabletop__title";
+    this.#containersRoot = document.createElement("div");
+    this.#containersRoot.className = "tabletop__containers";
+    this.#table.append(this.#title, this.#containersRoot);
+    const ResizeObserverConstructor = document.defaultView?.ResizeObserver;
+    this.#resizeObserver = ResizeObserverConstructor
+      ? new ResizeObserverConstructor((entries) => {
+          for (const entry of entries) {
+            const target = entry.target as HTMLElement;
+            if (!target.isConnected) continue;
+            target.dataset.resizeObserved = "true";
+            this.#projectSurface(target);
+          }
+        })
+      : undefined;
+    clear(mount);
+    mount.append(this.#table);
+  }
+
+  update(model: TableRendererModel): void {
+    if (this.#disposed) throw new Error("Cannot update a disposed table renderer");
+    if (model.session.levelId !== model.level.id)
+      throw new RangeError("Renderer level and session must match");
+    const activeElement = this.#document.activeElement;
+    const focusedCardId =
+      activeElement instanceof HTMLElement ? activeElement.dataset.cardId : undefined;
+    this.#table.setAttribute("aria-label", model.copy.tableLabel);
+    setText(this.#title, model.localize(model.level.titleKey));
+
+    const containerModels = [
+      {
+        id: model.session.layoutProfile.initialContainerId,
+        label: model.copy.trayLabel,
+        kind: "tray" as const,
+      },
+      ...[...model.level.categories].sort(categoryOrder).map((category) => ({
+        id: category.id,
+        label: model.localize(category.titleKey),
+        kind: "zone" as const,
+      })),
+    ];
+    const expectedContainers = new Set(containerModels.map(({ id }) => id));
+    for (const [id, view] of this.#containers) {
+      if (expectedContainers.has(id)) continue;
+      this.#resizeObserver?.unobserve(view.cards);
+      view.root.remove();
+      this.#containers.delete(id);
+    }
+    for (const container of containerModels) {
+      let view = this.#containers.get(container.id);
+      if (!view) {
+        view = createContainer(this.#document, container.id, container.kind);
+        this.#containers.set(container.id, view);
+      }
+      setText(view.heading, container.label);
+      this.#containersRoot.append(view.root);
+      this.#resizeObserver?.observe(view.cards);
+    }
+
+    const expectedCards = new Set(model.level.cards.map(({ id }) => id));
+    for (const [id, card] of this.#cards) {
+      if (expectedCards.has(id)) continue;
+      card.remove();
+      this.#cards.delete(id);
+    }
+    for (const definition of model.level.cards) {
+      const state = model.session.cards[definition.id];
+      if (!state) throw new RangeError(`Missing session card: ${definition.id}`);
+      const destination = this.#containers.get(state.placement.containerId);
+      if (!destination)
+        throw new RangeError(`Unknown renderer container: ${state.placement.containerId}`);
+      let card = this.#cards.get(definition.id);
+      if (!card) {
+        card = this.#document.createElement("button");
+        card.type = "button";
+        card.className = "table-card";
+        this.#cards.set(definition.id, card);
+      }
+      updateCard(card, definition, state, model);
+      if (card.parentElement !== destination.cards) destination.cards.append(card);
+    }
+    if (focusedCardId) this.#cards.get(focusedCardId)?.focus({ preventScroll: true });
+    for (const view of this.#containers.values()) this.#projectSurface(view.cards);
+  }
+
+  #projectSurface(surface: HTMLElement): void {
+    const view = this.#document.defaultView;
+    if (!view) return;
+    const inset = Math.max(0, resolveCssLength(surface, "--table-card-safe-inset"));
+    const container = {
+      width: Math.max(0, surface.clientWidth - 2 * inset),
+      height: Math.max(0, surface.clientHeight - 2 * inset),
+    };
+    for (const card of surface.querySelectorAll<HTMLElement>("[data-card-id]")) {
+      const x = Number(card.dataset.logicalX);
+      const y = Number(card.dataset.logicalY);
+      const z = Number(card.style.getPropertyValue("--card-z"));
+      const projected = projectPlacement(
+        { containerId: surface.dataset.cardsFor ?? "", x, y, z },
+        container,
+        { width: card.offsetWidth, height: card.offsetHeight },
+      );
+      card.style.left = `${inset + projected.left}px`;
+      card.style.top = `${inset + projected.top}px`;
+    }
+  }
+
+  dispose(): void {
+    if (this.#disposed) return;
+    this.#disposed = true;
+    this.#cards.clear();
+    this.#containers.clear();
+    this.#resizeObserver?.disconnect();
+    this.#table.remove();
+    if (this.#mount.classList.contains("table-renderer-host"))
+      this.#mount.classList.remove("table-renderer-host");
+  }
+}
+
+export function createTableRenderer(document: Document, mount: HTMLElement): TableRenderer {
+  mount.classList.add("table-renderer-host");
+  return new DomTableRenderer(document, mount);
+}

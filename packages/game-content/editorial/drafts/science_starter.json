@@ -1,0 +1,511 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "id": "science_starter",
+    "theme": "science",
+    "titleKey": "packs.science_starter.title",
+    "descriptionKey": "packs.science_starter.description",
+    "status": "draft",
+    "approval": null
+  },
+  "levels": [
+    {
+      "id": "element_or_compound",
+      "packId": "science_starter",
+      "order": 0,
+      "titleKey": "levels.element_or_compound.title",
+      "subtitleKey": "levels.element_or_compound.subtitle",
+      "difficulty": 1,
+      "mode": "single_category",
+      "categories": [
+        { "id": "chemical_element", "titleKey": "categories.chemical_element", "order": 0 },
+        { "id": "chemical_compound", "titleKey": "categories.chemical_compound", "order": 1 }
+      ],
+      "cards": [
+        {
+          "id": "elemental_oxygen",
+          "titleKey": "cards.elemental_oxygen.title",
+          "correctCategoryId": "chemical_element",
+          "explanationKey": "cards.elemental_oxygen.explanation"
+        },
+        {
+          "id": "elemental_iron",
+          "titleKey": "cards.elemental_iron.title",
+          "correctCategoryId": "chemical_element",
+          "explanationKey": "cards.elemental_iron.explanation"
+        },
+        {
+          "id": "elemental_gold",
+          "titleKey": "cards.elemental_gold.title",
+          "correctCategoryId": "chemical_element",
+          "explanationKey": "cards.elemental_gold.explanation"
+        },
+        {
+          "id": "elemental_helium",
+          "titleKey": "cards.elemental_helium.title",
+          "correctCategoryId": "chemical_element",
+          "explanationKey": "cards.elemental_helium.explanation"
+        },
+        {
+          "id": "water_compound",
+          "titleKey": "cards.water_compound.title",
+          "correctCategoryId": "chemical_compound",
+          "explanationKey": "cards.water_compound.explanation"
+        },
+        {
+          "id": "carbon_dioxide_compound",
+          "titleKey": "cards.carbon_dioxide_compound.title",
+          "correctCategoryId": "chemical_compound",
+          "explanationKey": "cards.carbon_dioxide_compound.explanation"
+        },
+        {
+          "id": "sodium_chloride_compound",
+          "titleKey": "cards.sodium_chloride_compound.title",
+          "correctCategoryId": "chemical_compound",
+          "explanationKey": "cards.sodium_chloride_compound.explanation"
+        },
+        {
+          "id": "ammonia_compound",
+          "titleKey": "cards.ammonia_compound.title",
+          "correctCategoryId": "chemical_compound",
+          "explanationKey": "cards.ammonia_compound.explanation"
+        }
+      ],
+      "completionKey": "levels.element_or_compound.completion"
+    },
+    {
+      "id": "atomic_number_threshold",
+      "packId": "science_starter",
+      "order": 1,
+      "titleKey": "levels.atomic_number_threshold.title",
+      "subtitleKey": "levels.atomic_number_threshold.subtitle",
+      "difficulty": 2,
+      "mode": "single_category",
+      "categories": [
+        {
+          "id": "atomic_number_ten_or_less",
+          "titleKey": "categories.atomic_number_ten_or_less",
+          "order": 0
+        },
+        {
+          "id": "atomic_number_over_ten",
+          "titleKey": "categories.atomic_number_over_ten",
+          "order": 1
+        }
+      ],
+      "cards": [
+        {
+          "id": "helium_atomic_number",
+          "titleKey": "cards.helium_atomic_number.title",
+          "correctCategoryId": "atomic_number_ten_or_less",
+          "explanationKey": "cards.helium_atomic_number.explanation"
+        },
+        {
+          "id": "carbon_atomic_number",
+          "titleKey": "cards.carbon_atomic_number.title",
+          "correctCategoryId": "atomic_number_ten_or_less",
+          "explanationKey": "cards.carbon_atomic_number.explanation"
+        },
+        {
+          "id": "oxygen_atomic_number",
+          "titleKey": "cards.oxygen_atomic_number.title",
+          "correctCategoryId": "atomic_number_ten_or_less",
+          "explanationKey": "cards.oxygen_atomic_number.explanation"
+        },
+        {
+          "id": "neon_atomic_number",
+          "titleKey": "cards.neon_atomic_number.title",
+          "correctCategoryId": "atomic_number_ten_or_less",
+          "explanationKey": "cards.neon_atomic_number.explanation"
+        },
+        {
+          "id": "sodium_atomic_number",
+          "titleKey": "cards.sodium_atomic_number.title",
+          "correctCategoryId": "atomic_number_over_ten",
+          "explanationKey": "cards.sodium_atomic_number.explanation"
+        },
+        {
+          "id": "iron_atomic_number",
+          "titleKey": "cards.iron_atomic_number.title",
+          "correctCategoryId": "atomic_number_over_ten",
+          "explanationKey": "cards.iron_atomic_number.explanation"
+        },
+        {
+          "id": "copper_atomic_number",
+          "titleKey": "cards.copper_atomic_number.title",
+          "correctCategoryId": "atomic_number_over_ten",
+          "explanationKey": "cards.copper_atomic_number.explanation"
+        },
+        {
+          "id": "gold_atomic_number",
+          "titleKey": "cards.gold_atomic_number.title",
+          "correctCategoryId": "atomic_number_over_ten",
+          "explanationKey": "cards.gold_atomic_number.explanation"
+        }
+      ],
+      "completionKey": "levels.atomic_number_threshold.completion"
+    }
+  ],
+  "en": {
+    "packs.science_starter.title": "Science Starter",
+    "packs.science_starter.description": "Sort basic chemistry facts using formulas and atomic numbers.",
+    "levels.element_or_compound.title": "Element or Compound?",
+    "levels.element_or_compound.subtitle": "Sort each pure substance by whether it is an element or a compound.",
+    "levels.element_or_compound.completion": "An element contains one kind of atom; a compound contains atoms of two or more elements chemically joined.",
+    "categories.chemical_element": "Element",
+    "categories.chemical_compound": "Compound",
+    "cards.elemental_oxygen.title": "Oxygen (O)",
+    "cards.elemental_oxygen.explanation": "Oxygen is the chemical element with symbol O and atomic number 8.",
+    "cards.elemental_iron.title": "Iron (Fe)",
+    "cards.elemental_iron.explanation": "Iron is the chemical element with atomic number 26.",
+    "cards.elemental_gold.title": "Gold (Au)",
+    "cards.elemental_gold.explanation": "Gold is the chemical element with atomic number 79.",
+    "cards.elemental_helium.title": "Helium (He)",
+    "cards.elemental_helium.explanation": "Helium is the chemical element with atomic number 2.",
+    "cards.water_compound.title": "Water (H₂O)",
+    "cards.water_compound.explanation": "Water is a compound made from hydrogen and oxygen atoms.",
+    "cards.carbon_dioxide_compound.title": "Carbon dioxide (CO₂)",
+    "cards.carbon_dioxide_compound.explanation": "Carbon dioxide is a compound made from carbon and oxygen atoms.",
+    "cards.sodium_chloride_compound.title": "Sodium chloride (NaCl)",
+    "cards.sodium_chloride_compound.explanation": "Sodium chloride is a compound containing sodium and chloride ions.",
+    "cards.ammonia_compound.title": "Ammonia (NH₃)",
+    "cards.ammonia_compound.explanation": "Ammonia is a compound made from nitrogen and hydrogen atoms.",
+    "levels.atomic_number_threshold.title": "Atomic Number: 10 or Less?",
+    "levels.atomic_number_threshold.subtitle": "Sort each element by whether its atomic number is 10 or less, or greater than 10.",
+    "levels.atomic_number_threshold.completion": "An atomic number is the number of protons in an atom of an element.",
+    "categories.atomic_number_ten_or_less": "10 or less",
+    "categories.atomic_number_over_ten": "Greater than 10",
+    "cards.helium_atomic_number.title": "Helium — atomic number 2",
+    "cards.helium_atomic_number.explanation": "Helium's atomic number is 2, which is 10 or less.",
+    "cards.carbon_atomic_number.title": "Carbon — atomic number 6",
+    "cards.carbon_atomic_number.explanation": "Carbon's atomic number is 6, which is 10 or less.",
+    "cards.oxygen_atomic_number.title": "Oxygen — atomic number 8",
+    "cards.oxygen_atomic_number.explanation": "Oxygen's atomic number is 8, which is 10 or less.",
+    "cards.neon_atomic_number.title": "Neon — atomic number 10",
+    "cards.neon_atomic_number.explanation": "Neon's atomic number is exactly 10, so it belongs in 10 or less.",
+    "cards.sodium_atomic_number.title": "Sodium — atomic number 11",
+    "cards.sodium_atomic_number.explanation": "Sodium's atomic number is 11, which is greater than 10.",
+    "cards.iron_atomic_number.title": "Iron — atomic number 26",
+    "cards.iron_atomic_number.explanation": "Iron's atomic number is 26, which is greater than 10.",
+    "cards.copper_atomic_number.title": "Copper — atomic number 29",
+    "cards.copper_atomic_number.explanation": "Copper's atomic number is 29, which is greater than 10.",
+    "cards.gold_atomic_number.title": "Gold — atomic number 79",
+    "cards.gold_atomic_number.explanation": "Gold's atomic number is 79, which is greater than 10."
+  },
+  "editorial": [
+    {
+      "levelId": "element_or_compound",
+      "claims": [
+        {
+          "claimRef": "cards.elemental_oxygen.answer",
+          "sources": [
+            {
+              "title": "Oxygen — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/8/oxygen",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "The card uses the element symbol O rather than an allotrope formula; human review required."
+        },
+        {
+          "claimRef": "cards.elemental_iron.answer",
+          "sources": [
+            {
+              "title": "Iron — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/26/iron",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and wording; human review required."
+        },
+        {
+          "claimRef": "cards.elemental_gold.answer",
+          "sources": [
+            {
+              "title": "Gold — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/79/gold",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and wording; human review required."
+        },
+        {
+          "claimRef": "cards.elemental_helium.answer",
+          "sources": [
+            {
+              "title": "Helium — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/2/helium",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and wording; human review required."
+        },
+        {
+          "claimRef": "cards.water_compound.answer",
+          "sources": [
+            {
+              "title": "Water — Compound Summary",
+              "publisherOrAuthor": "PubChem, National Library of Medicine",
+              "urlOrCitation": "https://pubchem.ncbi.nlm.nih.gov/compound/962",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Uses pure H₂O, not a mixture; human review required."
+        },
+        {
+          "claimRef": "cards.carbon_dioxide_compound.answer",
+          "sources": [
+            {
+              "title": "Carbon Dioxide — Compound Summary",
+              "publisherOrAuthor": "PubChem, National Library of Medicine",
+              "urlOrCitation": "https://pubchem.ncbi.nlm.nih.gov/compound/280",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and wording; human review required."
+        },
+        {
+          "claimRef": "cards.sodium_chloride_compound.answer",
+          "sources": [
+            {
+              "title": "Sodium Chloride — Compound Summary",
+              "publisherOrAuthor": "PubChem, National Library of Medicine",
+              "urlOrCitation": "https://pubchem.ncbi.nlm.nih.gov/compound/5234",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Uses pure NaCl, not table-salt mixtures; human review required."
+        },
+        {
+          "claimRef": "cards.ammonia_compound.answer",
+          "sources": [
+            {
+              "title": "Ammonia — Compound Summary",
+              "publisherOrAuthor": "PubChem, National Library of Medicine",
+              "urlOrCitation": "https://pubchem.ncbi.nlm.nih.gov/compound/222",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Uses pure NH₃, not aqueous household ammonia; human review required."
+        }
+      ]
+    },
+    {
+      "levelId": "atomic_number_threshold",
+      "claims": [
+        {
+          "claimRef": "cards.helium_atomic_number.answer",
+          "sources": [
+            {
+              "title": "Helium — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/2/helium",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and wording; human review required."
+        },
+        {
+          "claimRef": "cards.carbon_atomic_number.answer",
+          "sources": [
+            {
+              "title": "Carbon — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/6/carbon",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and wording; human review required."
+        },
+        {
+          "claimRef": "cards.oxygen_atomic_number.answer",
+          "sources": [
+            {
+              "title": "Oxygen — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/8/oxygen",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and wording; human review required."
+        },
+        {
+          "claimRef": "cards.neon_atomic_number.answer",
+          "sources": [
+            {
+              "title": "Neon — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/10/neon",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Boundary value is intentionally included; human review required."
+        },
+        {
+          "claimRef": "cards.sodium_atomic_number.answer",
+          "sources": [
+            {
+              "title": "Sodium — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/11/sodium",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Boundary-adjacent value is intentionally included; human review required."
+        },
+        {
+          "claimRef": "cards.iron_atomic_number.answer",
+          "sources": [
+            {
+              "title": "Iron — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/26/iron",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and wording; human review required."
+        },
+        {
+          "claimRef": "cards.copper_atomic_number.answer",
+          "sources": [
+            {
+              "title": "Copper — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/29/copper",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and wording; human review required."
+        },
+        {
+          "claimRef": "cards.gold_atomic_number.answer",
+          "sources": [
+            {
+              "title": "Gold — element information",
+              "publisherOrAuthor": "Royal Society of Chemistry",
+              "urlOrCitation": "https://periodic-table.rsc.org/element/79/gold",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and wording; human review required."
+        }
+      ]
+    }
+  ]
+}

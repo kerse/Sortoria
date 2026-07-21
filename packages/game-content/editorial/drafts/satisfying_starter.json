@@ -1,0 +1,563 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "id": "satisfying_starter",
+    "theme": "satisfying",
+    "titleKey": "packs.satisfying_starter.title",
+    "descriptionKey": "packs.satisfying_starter.description",
+    "status": "draft",
+    "approval": null
+  },
+  "levels": [
+    {
+      "id": "perfect_square_or_not",
+      "packId": "satisfying_starter",
+      "order": 0,
+      "titleKey": "levels.perfect_square_or_not.title",
+      "subtitleKey": "levels.perfect_square_or_not.subtitle",
+      "difficulty": 1,
+      "mode": "single_category",
+      "categories": [
+        {
+          "id": "perfect_square",
+          "titleKey": "categories.perfect_square",
+          "order": 0
+        },
+        {
+          "id": "not_perfect_square",
+          "titleKey": "categories.not_perfect_square",
+          "order": 1
+        }
+      ],
+      "cards": [
+        {
+          "id": "number_16_square",
+          "titleKey": "cards.number_16_square.title",
+          "correctCategoryId": "perfect_square",
+          "explanationKey": "cards.number_16_square.explanation"
+        },
+        {
+          "id": "number_25_square",
+          "titleKey": "cards.number_25_square.title",
+          "correctCategoryId": "perfect_square",
+          "explanationKey": "cards.number_25_square.explanation"
+        },
+        {
+          "id": "number_49_square",
+          "titleKey": "cards.number_49_square.title",
+          "correctCategoryId": "perfect_square",
+          "explanationKey": "cards.number_49_square.explanation"
+        },
+        {
+          "id": "number_81_square",
+          "titleKey": "cards.number_81_square.title",
+          "correctCategoryId": "perfect_square",
+          "explanationKey": "cards.number_81_square.explanation"
+        },
+        {
+          "id": "number_20_not_square",
+          "titleKey": "cards.number_20_not_square.title",
+          "correctCategoryId": "not_perfect_square",
+          "explanationKey": "cards.number_20_not_square.explanation"
+        },
+        {
+          "id": "number_30_not_square",
+          "titleKey": "cards.number_30_not_square.title",
+          "correctCategoryId": "not_perfect_square",
+          "explanationKey": "cards.number_30_not_square.explanation"
+        },
+        {
+          "id": "number_50_not_square",
+          "titleKey": "cards.number_50_not_square.title",
+          "correctCategoryId": "not_perfect_square",
+          "explanationKey": "cards.number_50_not_square.explanation"
+        },
+        {
+          "id": "number_80_not_square",
+          "titleKey": "cards.number_80_not_square.title",
+          "correctCategoryId": "not_perfect_square",
+          "explanationKey": "cards.number_80_not_square.explanation"
+        }
+      ],
+      "completionKey": "levels.perfect_square_or_not.completion"
+    },
+    {
+      "id": "palindrome_or_not",
+      "packId": "satisfying_starter",
+      "order": 1,
+      "titleKey": "levels.palindrome_or_not.title",
+      "subtitleKey": "levels.palindrome_or_not.subtitle",
+      "difficulty": 2,
+      "mode": "single_category",
+      "categories": [
+        { "id": "palindrome", "titleKey": "categories.palindrome", "order": 0 },
+        {
+          "id": "not_palindrome",
+          "titleKey": "categories.not_palindrome",
+          "order": 1
+        }
+      ],
+      "cards": [
+        {
+          "id": "level_palindrome",
+          "titleKey": "cards.level_palindrome.title",
+          "correctCategoryId": "palindrome",
+          "explanationKey": "cards.level_palindrome.explanation"
+        },
+        {
+          "id": "radar_palindrome",
+          "titleKey": "cards.radar_palindrome.title",
+          "correctCategoryId": "palindrome",
+          "explanationKey": "cards.radar_palindrome.explanation"
+        },
+        {
+          "id": "civic_palindrome",
+          "titleKey": "cards.civic_palindrome.title",
+          "correctCategoryId": "palindrome",
+          "explanationKey": "cards.civic_palindrome.explanation"
+        },
+        {
+          "id": "refer_palindrome",
+          "titleKey": "cards.refer_palindrome.title",
+          "correctCategoryId": "palindrome",
+          "explanationKey": "cards.refer_palindrome.explanation"
+        },
+        {
+          "id": "table_not_palindrome",
+          "titleKey": "cards.table_not_palindrome.title",
+          "correctCategoryId": "not_palindrome",
+          "explanationKey": "cards.table_not_palindrome.explanation"
+        },
+        {
+          "id": "music_not_palindrome",
+          "titleKey": "cards.music_not_palindrome.title",
+          "correctCategoryId": "not_palindrome",
+          "explanationKey": "cards.music_not_palindrome.explanation"
+        },
+        {
+          "id": "planet_not_palindrome",
+          "titleKey": "cards.planet_not_palindrome.title",
+          "correctCategoryId": "not_palindrome",
+          "explanationKey": "cards.planet_not_palindrome.explanation"
+        },
+        {
+          "id": "garden_not_palindrome",
+          "titleKey": "cards.garden_not_palindrome.title",
+          "correctCategoryId": "not_palindrome",
+          "explanationKey": "cards.garden_not_palindrome.explanation"
+        }
+      ],
+      "completionKey": "levels.palindrome_or_not.completion"
+    }
+  ],
+  "en": {
+    "packs.satisfying_starter.title": "Satisfying Starter",
+    "packs.satisfying_starter.description": "Sort numbers and words by exact mathematical and spelling patterns.",
+    "levels.perfect_square_or_not.title": "Perfect Square or Not?",
+    "levels.perfect_square_or_not.subtitle": "Sort each integer by whether it is the square of an integer.",
+    "levels.perfect_square_or_not.completion": "A perfect square has the form n² for an integer n; a number strictly between consecutive squares is not a perfect square.",
+    "categories.perfect_square": "Perfect Square",
+    "categories.not_perfect_square": "Not a Perfect Square",
+    "cards.number_16_square.title": "16",
+    "cards.number_16_square.explanation": "16 is a perfect square because 4² = 16.",
+    "cards.number_25_square.title": "25",
+    "cards.number_25_square.explanation": "25 is a perfect square because 5² = 25.",
+    "cards.number_49_square.title": "49",
+    "cards.number_49_square.explanation": "49 is a perfect square because 7² = 49.",
+    "cards.number_81_square.title": "81",
+    "cards.number_81_square.explanation": "81 is a perfect square because 9² = 81.",
+    "cards.number_20_not_square.title": "20",
+    "cards.number_20_not_square.explanation": "20 is not a perfect square because 4² = 16 < 20 < 25 = 5².",
+    "cards.number_30_not_square.title": "30",
+    "cards.number_30_not_square.explanation": "30 is not a perfect square because 5² = 25 < 30 < 36 = 6².",
+    "cards.number_50_not_square.title": "50",
+    "cards.number_50_not_square.explanation": "50 is not a perfect square because 7² = 49 < 50 < 64 = 8².",
+    "cards.number_80_not_square.title": "80",
+    "cards.number_80_not_square.explanation": "80 is not a perfect square because 8² = 64 < 80 < 81 = 9².",
+    "levels.palindrome_or_not.title": "Palindrome or Not?",
+    "levels.palindrome_or_not.subtitle": "Sort each lowercase English word by whether it reads the same backward.",
+    "levels.palindrome_or_not.completion": "A palindrome has the same sequence of letters forward and backward.",
+    "categories.palindrome": "Palindrome",
+    "categories.not_palindrome": "Not a Palindrome",
+    "cards.level_palindrome.title": "level",
+    "cards.level_palindrome.explanation": "Reversing level gives level, so it is a palindrome.",
+    "cards.radar_palindrome.title": "radar",
+    "cards.radar_palindrome.explanation": "Reversing radar gives radar, so it is a palindrome.",
+    "cards.civic_palindrome.title": "civic",
+    "cards.civic_palindrome.explanation": "Reversing civic gives civic, so it is a palindrome.",
+    "cards.refer_palindrome.title": "refer",
+    "cards.refer_palindrome.explanation": "Reversing refer gives refer, so it is a palindrome.",
+    "cards.table_not_palindrome.title": "table",
+    "cards.table_not_palindrome.explanation": "Reversing table gives elbat, so it is not a palindrome.",
+    "cards.music_not_palindrome.title": "music",
+    "cards.music_not_palindrome.explanation": "Reversing music gives cisum, so it is not a palindrome.",
+    "cards.planet_not_palindrome.title": "planet",
+    "cards.planet_not_palindrome.explanation": "Reversing planet gives tenalp, so it is not a palindrome.",
+    "cards.garden_not_palindrome.title": "garden",
+    "cards.garden_not_palindrome.explanation": "Reversing garden gives nedrag, so it is not a palindrome."
+  },
+  "editorial": [
+    {
+      "levelId": "perfect_square_or_not",
+      "claims": [
+        {
+          "claimRef": "cards.number_16_square.answer",
+          "sources": [
+            {
+              "title": "Square Number",
+              "publisherOrAuthor": "Wolfram MathWorld",
+              "urlOrCitation": "https://mathworld.wolfram.com/SquareNumber.html",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Reference defines a square number as n² for integer n; arithmetic proof 4² = 16 supplied; human review required."
+        },
+        {
+          "claimRef": "cards.number_25_square.answer",
+          "sources": [
+            {
+              "title": "Square Number",
+              "publisherOrAuthor": "Wolfram MathWorld",
+              "urlOrCitation": "https://mathworld.wolfram.com/SquareNumber.html",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Reference defines a square number as n² for integer n; arithmetic proof 5² = 25 supplied; human review required."
+        },
+        {
+          "claimRef": "cards.number_49_square.answer",
+          "sources": [
+            {
+              "title": "Square Number",
+              "publisherOrAuthor": "Wolfram MathWorld",
+              "urlOrCitation": "https://mathworld.wolfram.com/SquareNumber.html",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Reference defines a square number as n² for integer n; arithmetic proof 7² = 49 supplied; human review required."
+        },
+        {
+          "claimRef": "cards.number_81_square.answer",
+          "sources": [
+            {
+              "title": "Square Number",
+              "publisherOrAuthor": "Wolfram MathWorld",
+              "urlOrCitation": "https://mathworld.wolfram.com/SquareNumber.html",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Reference defines a square number as n² for integer n; arithmetic proof 9² = 81 supplied; human review required."
+        },
+        {
+          "claimRef": "cards.number_20_not_square.answer",
+          "sources": [
+            {
+              "title": "Square Number",
+              "publisherOrAuthor": "Wolfram MathWorld",
+              "urlOrCitation": "https://mathworld.wolfram.com/SquareNumber.html",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Reference defines integer squares; consecutive-square bound 16 < 20 < 25 supplied; human review required."
+        },
+        {
+          "claimRef": "cards.number_30_not_square.answer",
+          "sources": [
+            {
+              "title": "Square Number",
+              "publisherOrAuthor": "Wolfram MathWorld",
+              "urlOrCitation": "https://mathworld.wolfram.com/SquareNumber.html",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Reference defines integer squares; consecutive-square bound 25 < 30 < 36 supplied; human review required."
+        },
+        {
+          "claimRef": "cards.number_50_not_square.answer",
+          "sources": [
+            {
+              "title": "Square Number",
+              "publisherOrAuthor": "Wolfram MathWorld",
+              "urlOrCitation": "https://mathworld.wolfram.com/SquareNumber.html",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Reference defines integer squares; consecutive-square bound 49 < 50 < 64 supplied; human review required."
+        },
+        {
+          "claimRef": "cards.number_80_not_square.answer",
+          "sources": [
+            {
+              "title": "Square Number",
+              "publisherOrAuthor": "Wolfram MathWorld",
+              "urlOrCitation": "https://mathworld.wolfram.com/SquareNumber.html",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Reference defines integer squares; consecutive-square bound 64 < 80 < 81 supplied; human review required."
+        }
+      ]
+    },
+    {
+      "levelId": "palindrome_or_not",
+      "claims": [
+        {
+          "claimRef": "cards.level_palindrome.answer",
+          "sources": [
+            {
+              "title": "Palindrome",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/palindrome",
+              "accessedAt": "2026-07-21"
+            },
+            {
+              "title": "Level",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/level",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Dictionary definition and headword spelling support the exact forward/reverse comparison; human review required."
+        },
+        {
+          "claimRef": "cards.radar_palindrome.answer",
+          "sources": [
+            {
+              "title": "Palindrome",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/palindrome",
+              "accessedAt": "2026-07-21"
+            },
+            {
+              "title": "Radar",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/radar",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Dictionary definition and headword spelling support the exact forward/reverse comparison; human review required."
+        },
+        {
+          "claimRef": "cards.civic_palindrome.answer",
+          "sources": [
+            {
+              "title": "Palindrome",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/palindrome",
+              "accessedAt": "2026-07-21"
+            },
+            {
+              "title": "Civic",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/civic",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Dictionary definition and headword spelling support the exact forward/reverse comparison; human review required."
+        },
+        {
+          "claimRef": "cards.refer_palindrome.answer",
+          "sources": [
+            {
+              "title": "Palindrome",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/palindrome",
+              "accessedAt": "2026-07-21"
+            },
+            {
+              "title": "Refer",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/refer",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Dictionary definition and headword spelling support the exact forward/reverse comparison; human review required."
+        },
+        {
+          "claimRef": "cards.table_not_palindrome.answer",
+          "sources": [
+            {
+              "title": "Palindrome",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/palindrome",
+              "accessedAt": "2026-07-21"
+            },
+            {
+              "title": "Table",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/table",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Dictionary definition and headword spelling support the exact unequal reverse comparison; human review required."
+        },
+        {
+          "claimRef": "cards.music_not_palindrome.answer",
+          "sources": [
+            {
+              "title": "Palindrome",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/palindrome",
+              "accessedAt": "2026-07-21"
+            },
+            {
+              "title": "Music",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/music",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Dictionary definition and headword spelling support the exact unequal reverse comparison; human review required."
+        },
+        {
+          "claimRef": "cards.planet_not_palindrome.answer",
+          "sources": [
+            {
+              "title": "Palindrome",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/palindrome",
+              "accessedAt": "2026-07-21"
+            },
+            {
+              "title": "Planet",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/planet",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Dictionary definition and headword spelling support the exact unequal reverse comparison; human review required."
+        },
+        {
+          "claimRef": "cards.garden_not_palindrome.answer",
+          "sources": [
+            {
+              "title": "Palindrome",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/palindrome",
+              "accessedAt": "2026-07-21"
+            },
+            {
+              "title": "Garden",
+              "publisherOrAuthor": "Merriam-Webster",
+              "urlOrCitation": "https://www.merriam-webster.com/dictionary/garden",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Dictionary definition and headword spelling support the exact unequal reverse comparison; human review required."
+        }
+      ]
+    }
+  ]
+}

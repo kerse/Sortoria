@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "budgets": {
+    "maxAssets": 128,
+    "maxSourceBytes": 8388608,
+    "maxTotalSourceBytes": 67108864,
+    "maxOutputBytes": 524288,
+    "maxTotalOutputBytes": 12582912,
+    "maxDimension": 2048
+  },
+  "derivatives": []
+}

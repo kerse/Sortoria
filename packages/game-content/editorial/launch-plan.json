@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "decisionStatus": "proposed",
+  "targetPackCount": 6,
+  "levelsPerPack": 2,
+  "requiredThemes": ["history", "science", "geography", "nature", "culture", "satisfying"],
+  "locales": ["en", "es", "pt-BR", "de", "fr", "ja", "ko", "ru", "tr", "id"],
+  "packs": [
+    {
+      "id": "history_starter",
+      "theme": "history",
+      "order": 0,
+      "status": "planned",
+      "approval": null
+    },
+    {
+      "id": "science_starter",
+      "theme": "science",
+      "order": 1,
+      "status": "planned",
+      "approval": null
+    },
+    {
+      "id": "geography_starter",
+      "theme": "geography",
+      "order": 2,
+      "status": "planned",
+      "approval": null
+    },
+    {
+      "id": "nature_starter",
+      "theme": "nature",
+      "order": 3,
+      "status": "planned",
+      "approval": null
+    },
+    {
+      "id": "culture_starter",
+      "theme": "culture",
+      "order": 4,
+      "status": "planned",
+      "approval": null
+    },
+    {
+      "id": "satisfying_starter",
+      "theme": "satisfying",
+      "order": 5,
+      "status": "planned",
+      "approval": null
+    }
+  ],
+  "approvals": {
+    "volume": null,
+    "localeSet": null
+  }
+}

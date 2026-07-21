@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "id": "geography_starter",
+    "theme": "geography",
+    "titleKey": "packs.geography_starter.title",
+    "descriptionKey": "packs.geography_starter.description",
+    "status": "draft",
+    "approval": null
+  },
+  "levels": [
+    {
+      "id": "landlocked_or_coastal",
+      "packId": "geography_starter",
+      "order": 0,
+      "titleKey": "levels.landlocked_or_coastal.title",
+      "subtitleKey": "levels.landlocked_or_coastal.subtitle",
+      "difficulty": 1,
+      "mode": "single_category",
+      "categories": [
+        { "id": "landlocked_country", "titleKey": "categories.landlocked_country", "order": 0 },
+        { "id": "coastal_country", "titleKey": "categories.coastal_country", "order": 1 }
+      ],
+      "cards": [
+        {
+          "id": "nepal_landlocked",
+          "titleKey": "cards.nepal_landlocked.title",
+          "correctCategoryId": "landlocked_country",
+          "explanationKey": "cards.nepal_landlocked.explanation"
+        },
+        {
+          "id": "bolivia_landlocked",
+          "titleKey": "cards.bolivia_landlocked.title",
+          "correctCategoryId": "landlocked_country",
+          "explanationKey": "cards.bolivia_landlocked.explanation"
+        },
+        {
+          "id": "switzerland_landlocked",
+          "titleKey": "cards.switzerland_landlocked.title",
+          "correctCategoryId": "landlocked_country",
+          "explanationKey": "cards.switzerland_landlocked.explanation"
+        },
+        {
+          "id": "mongolia_landlocked",
+          "titleKey": "cards.mongolia_landlocked.title",
+          "correctCategoryId": "landlocked_country",
+          "explanationKey": "cards.mongolia_landlocked.explanation"
+        },
+        {
+          "id": "japan_coastal",
+          "titleKey": "cards.japan_coastal.title",
+          "correctCategoryId": "coastal_country",
+          "explanationKey": "cards.japan_coastal.explanation"
+        },
+        {
+          "id": "chile_coastal",
+          "titleKey": "cards.chile_coastal.title",
+          "correctCategoryId": "coastal_country",
+          "explanationKey": "cards.chile_coastal.explanation"
+        },
+        {
+          "id": "portugal_coastal",
+          "titleKey": "cards.portugal_coastal.title",
+          "correctCategoryId": "coastal_country",
+          "explanationKey": "cards.portugal_coastal.explanation"
+        },
+        {
+          "id": "kenya_coastal",
+          "titleKey": "cards.kenya_coastal.title",
+          "correctCategoryId": "coastal_country",
+          "explanationKey": "cards.kenya_coastal.explanation"
+        }
+      ],
+      "completionKey": "levels.landlocked_or_coastal.completion"
+    },
+    {
+      "id": "africa_or_south_america",
+      "packId": "geography_starter",
+      "order": 1,
+      "titleKey": "levels.africa_or_south_america.title",
+      "subtitleKey": "levels.africa_or_south_america.subtitle",
+      "difficulty": 2,
+      "mode": "single_category",
+      "categories": [
+        { "id": "african_country", "titleKey": "categories.african_country", "order": 0 },
+        {
+          "id": "south_american_country",
+          "titleKey": "categories.south_american_country",
+          "order": 1
+        }
+      ],
+      "cards": [
+        {
+          "id": "ghana_africa",
+          "titleKey": "cards.ghana_africa.title",
+          "correctCategoryId": "african_country",
+          "explanationKey": "cards.ghana_africa.explanation"
+        },
+        {
+          "id": "uganda_africa",
+          "titleKey": "cards.uganda_africa.title",
+          "correctCategoryId": "african_country",
+          "explanationKey": "cards.uganda_africa.explanation"
+        },
+        {
+          "id": "morocco_africa",
+          "titleKey": "cards.morocco_africa.title",
+          "correctCategoryId": "african_country",
+          "explanationKey": "cards.morocco_africa.explanation"
+        },
+        {
+          "id": "tanzania_africa",
+          "titleKey": "cards.tanzania_africa.title",
+          "correctCategoryId": "african_country",
+          "explanationKey": "cards.tanzania_africa.explanation"
+        },
+        {
+          "id": "brazil_south_america",
+          "titleKey": "cards.brazil_south_america.title",
+          "correctCategoryId": "south_american_country",
+          "explanationKey": "cards.brazil_south_america.explanation"
+        },
+        {
+          "id": "argentina_south_america",
+          "titleKey": "cards.argentina_south_america.title",
+          "correctCategoryId": "south_american_country",
+          "explanationKey": "cards.argentina_south_america.explanation"
+        },
+        {
+          "id": "peru_south_america",
+          "titleKey": "cards.peru_south_america.title",
+          "correctCategoryId": "south_american_country",
+          "explanationKey": "cards.peru_south_america.explanation"
+        },
+        {
+          "id": "colombia_south_america",
+          "titleKey": "cards.colombia_south_america.title",
+          "correctCategoryId": "south_american_country",
+          "explanationKey": "cards.colombia_south_america.explanation"
+        }
+      ],
+      "completionKey": "levels.africa_or_south_america.completion"
+    }
+  ],
+  "en": {
+    "packs.geography_starter.title": "Geography Starter",
+    "packs.geography_starter.description": "Sort countries by coastlines and continents.",
+    "levels.landlocked_or_coastal.title": "Landlocked or Coastal?",
+    "levels.landlocked_or_coastal.subtitle": "Sort each country by whether it has a coastline on the open sea.",
+    "levels.landlocked_or_coastal.completion": "Landlocked countries have no coastline on an ocean or open sea.",
+    "categories.landlocked_country": "Landlocked",
+    "categories.coastal_country": "Has a coastline",
+    "cards.nepal_landlocked.title": "Nepal",
+    "cards.nepal_landlocked.explanation": "Nepal is landlocked between India and China.",
+    "cards.bolivia_landlocked.title": "Bolivia",
+    "cards.bolivia_landlocked.explanation": "Bolivia is landlocked in South America.",
+    "cards.switzerland_landlocked.title": "Switzerland",
+    "cards.switzerland_landlocked.explanation": "Switzerland is landlocked in central Europe.",
+    "cards.mongolia_landlocked.title": "Mongolia",
+    "cards.mongolia_landlocked.explanation": "Mongolia is landlocked between Russia and China.",
+    "cards.japan_coastal.title": "Japan",
+    "cards.japan_coastal.explanation": "Japan is an island country with a Pacific coastline.",
+    "cards.chile_coastal.title": "Chile",
+    "cards.chile_coastal.explanation": "Chile has a long Pacific coastline.",
+    "cards.portugal_coastal.title": "Portugal",
+    "cards.portugal_coastal.explanation": "Portugal has an Atlantic coastline.",
+    "cards.kenya_coastal.title": "Kenya",
+    "cards.kenya_coastal.explanation": "Kenya has a coastline on the Indian Ocean.",
+    "levels.africa_or_south_america.title": "Africa or South America?",
+    "levels.africa_or_south_america.subtitle": "Sort each country by its continent.",
+    "levels.africa_or_south_america.completion": "Africa and South America lie on opposite sides of the Atlantic Ocean.",
+    "categories.african_country": "Africa",
+    "categories.south_american_country": "South America",
+    "cards.ghana_africa.title": "Ghana",
+    "cards.ghana_africa.explanation": "Ghana is a country in West Africa.",
+    "cards.uganda_africa.title": "Uganda",
+    "cards.uganda_africa.explanation": "Uganda is a country in East Africa.",
+    "cards.morocco_africa.title": "Morocco",
+    "cards.morocco_africa.explanation": "Morocco is a country in North Africa.",
+    "cards.tanzania_africa.title": "Tanzania",
+    "cards.tanzania_africa.explanation": "Tanzania is a country in East Africa.",
+    "cards.brazil_south_america.title": "Brazil",
+    "cards.brazil_south_america.explanation": "Brazil is a country in South America.",
+    "cards.argentina_south_america.title": "Argentina",
+    "cards.argentina_south_america.explanation": "Argentina is a country in South America.",
+    "cards.peru_south_america.title": "Peru",
+    "cards.peru_south_america.explanation": "Peru is a country in South America.",
+    "cards.colombia_south_america.title": "Colombia",
+    "cards.colombia_south_america.explanation": "Colombia is a country in South America."
+  },
+  "editorial": [
+    {
+      "levelId": "landlocked_or_coastal",
+      "claims": [
+        {
+          "claimRef": "cards.nepal_landlocked.answer",
+          "sources": [
+            {
+              "title": "Nepal",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250113204211id_/https://www.cia.gov/the-world-factbook/page-data/countries/nepal/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Coastline field is 0 km (landlocked); human review required."
+        },
+        {
+          "claimRef": "cards.bolivia_landlocked.answer",
+          "sources": [
+            {
+              "title": "Bolivia",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250204053447id_/https://www.cia.gov/the-world-factbook/page-data/countries/bolivia/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Coastline field is 0 km (landlocked); human review required."
+        },
+        {
+          "claimRef": "cards.switzerland_landlocked.answer",
+          "sources": [
+            {
+              "title": "Switzerland",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250113204206id_/https://www.cia.gov/the-world-factbook/page-data/countries/switzerland/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Coastline field is 0 km (landlocked); human review required."
+        },
+        {
+          "claimRef": "cards.mongolia_landlocked.answer",
+          "sources": [
+            {
+              "title": "Mongolia",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250113204155id_/https://www.cia.gov/the-world-factbook/page-data/countries/mongolia/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Coastline field is 0 km (landlocked); human review required."
+        },
+        {
+          "claimRef": "cards.japan_coastal.answer",
+          "sources": [
+            {
+              "title": "Japan",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250113204158id_/https://www.cia.gov/the-world-factbook/page-data/countries/japan/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Factbook records a nonzero coastline; human review required."
+        },
+        {
+          "claimRef": "cards.chile_coastal.answer",
+          "sources": [
+            {
+              "title": "Chile",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250204053425id_/https://www.cia.gov/the-world-factbook/page-data/countries/chile/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Factbook records a nonzero coastline; human review required."
+        },
+        {
+          "claimRef": "cards.portugal_coastal.answer",
+          "sources": [
+            {
+              "title": "Portugal",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250204053502id_/https://www.cia.gov/the-world-factbook/page-data/countries/portugal/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Factbook records a nonzero coastline; human review required."
+        },
+        {
+          "claimRef": "cards.kenya_coastal.answer",
+          "sources": [
+            {
+              "title": "Kenya",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250122234616id_/https://www.cia.gov/the-world-factbook/page-data/countries/kenya/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Factbook records a nonzero coastline; human review required."
+        }
+      ]
+    },
+    {
+      "levelId": "africa_or_south_america",
+      "claims": [
+        {
+          "claimRef": "cards.ghana_africa.answer",
+          "sources": [
+            {
+              "title": "Ghana",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250226223059id_/https://www.cia.gov/the-world-factbook/page-data/countries/ghana/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Factbook location identifies Western Africa; human review required."
+        },
+        {
+          "claimRef": "cards.uganda_africa.answer",
+          "sources": [
+            {
+              "title": "Uganda",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250113204147id_/https://www.cia.gov/the-world-factbook/page-data/countries/uganda/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Archived Factbook location identifies East-Central Africa; human review required."
+        },
+        {
+          "claimRef": "cards.morocco_africa.answer",
+          "sources": [
+            {
+              "title": "Morocco",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250113204143id_/https://www.cia.gov/the-world-factbook/page-data/countries/morocco/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Factbook location identifies Northern Africa; human review required."
+        },
+        {
+          "claimRef": "cards.tanzania_africa.answer",
+          "sources": [
+            {
+              "title": "Tanzania",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250113204140id_/https://www.cia.gov/the-world-factbook/page-data/countries/tanzania/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Factbook location identifies Eastern Africa; human review required."
+        },
+        {
+          "claimRef": "cards.brazil_south_america.answer",
+          "sources": [
+            {
+              "title": "Brazil",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250113204210id_/https://www.cia.gov/the-world-factbook/page-data/countries/brazil/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Factbook location identifies Eastern South America; human review required."
+        },
+        {
+          "claimRef": "cards.argentina_south_america.answer",
+          "sources": [
+            {
+              "title": "Argentina",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20240312095914id_/https://www.cia.gov/the-world-factbook/page-data/countries/argentina/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Factbook location identifies Southern South America; human review required."
+        },
+        {
+          "claimRef": "cards.peru_south_america.answer",
+          "sources": [
+            {
+              "title": "Peru",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250122233926id_/https://www.cia.gov/the-world-factbook/page-data/countries/peru/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Factbook location identifies Western South America; human review required."
+        },
+        {
+          "claimRef": "cards.colombia_south_america.answer",
+          "sources": [
+            {
+              "title": "Colombia",
+              "publisherOrAuthor": "CIA World Factbook (Internet Archive snapshot)",
+              "urlOrCitation": "https://web.archive.org/web/20250113204214id_/https://www.cia.gov/the-world-factbook/page-data/countries/colombia/page-data.json",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Factbook location identifies Northern South America; human review required."
+        }
+      ]
+    }
+  ]
+}

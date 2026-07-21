@@ -1,0 +1,156 @@
+{
+  "shipped": {
+    "manifest": {
+      "schemaVersion": 1,
+      "contentVersion": "1.0.0",
+      "defaultLocale": "en",
+      "supportedLocales": ["en", "qps-ploc"],
+      "packs": [
+        {
+          "id": "foundation_pack",
+          "order": 0,
+          "titleKey": "packs.foundation.title",
+          "descriptionKey": "packs.foundation.description",
+          "levelIds": ["foundation_level"],
+          "accessRule": "free",
+          "artRef": "foundation_art"
+        }
+      ],
+      "assets": [
+        {
+          "id": "foundation_art",
+          "path": "assets/foundation.svg",
+          "mediaType": "image/svg+xml",
+          "width": 64,
+          "height": 64
+        }
+      ]
+    },
+    "levels": [
+      {
+        "id": "foundation_level",
+        "packId": "foundation_pack",
+        "order": 0,
+        "titleKey": "levels.foundation.title",
+        "subtitleKey": "levels.foundation.subtitle",
+        "difficulty": 1,
+        "mode": "single_category",
+        "categories": [
+          { "id": "first_group", "titleKey": "categories.first", "order": 0 },
+          { "id": "second_group", "titleKey": "categories.second", "order": 1 }
+        ],
+        "cards": [
+          {
+            "id": "first_card",
+            "titleKey": "cards.first.title",
+            "correctCategoryId": "first_group",
+            "explanationKey": "cards.first.explanation",
+            "visual": {
+              "kind": "image",
+              "assetId": "foundation_art",
+              "shape": "rectangle",
+              "focalPoint": { "x": 5000, "y": 5000 },
+              "altKey": "cards.first.alt"
+            }
+          },
+          {
+            "id": "second_card",
+            "titleKey": "cards.second.title",
+            "correctCategoryId": "second_group",
+            "explanationKey": "cards.second.explanation"
+          }
+        ],
+        "completionKey": "levels.foundation.completion"
+      }
+    ],
+    "locales": {
+      "en": {
+        "packs.foundation.title": "Foundation",
+        "packs.foundation.description": "Validation fixture",
+        "levels.foundation.title": "Foundation level",
+        "levels.foundation.subtitle": "Two groups",
+        "levels.foundation.completion": "Complete",
+        "categories.first": "First",
+        "categories.second": "Second",
+        "cards.first.title": "First card",
+        "cards.first.explanation": "Belongs in the first group.",
+        "cards.first.alt": "Abstract foundation illustration",
+        "cards.second.title": "Second card",
+        "cards.second.explanation": "Belongs in the second group."
+      },
+      "qps-ploc": {
+        "packs.foundation.title": "[Foundåtion]",
+        "packs.foundation.description": "[Vålidåtion fixture]",
+        "levels.foundation.title": "[Foundåtion level]",
+        "levels.foundation.subtitle": "[Two groups]",
+        "levels.foundation.completion": "[Complete]",
+        "categories.first": "[First]",
+        "categories.second": "[Second]",
+        "cards.first.title": "[First cård]",
+        "cards.first.explanation": "[Belongs in the first group.]",
+        "cards.first.alt": "[Abstråct foundåtion illustråtion]",
+        "cards.second.title": "[Second cård]",
+        "cards.second.explanation": "[Belongs in the second group.]"
+      }
+    }
+  },
+  "editorial": {
+    "levels": [
+      {
+        "levelId": "foundation_level",
+        "claims": [
+          {
+            "claimRef": "cards.first_card.answer",
+            "sources": [
+              {
+                "title": "Fixture source",
+                "publisherOrAuthor": "Sortoria QA",
+                "urlOrCitation": "Internal validation fixture",
+                "accessedAt": "2026-07-20"
+              }
+            ],
+            "review": {
+              "author": "Fixture Author",
+              "factChecker": "Fixture Checker",
+              "approver": "Fixture Approver",
+              "status": "approved",
+              "approvedAt": "2026-07-20T12:00:00+02:00"
+            },
+            "notes": "Synthetic claim for schema validation."
+          },
+          {
+            "claimRef": "cards.second_card.answer",
+            "sources": [
+              {
+                "title": "Fixture source",
+                "publisherOrAuthor": "Sortoria QA",
+                "urlOrCitation": "Internal validation fixture",
+                "accessedAt": "2026-07-20"
+              }
+            ],
+            "review": {
+              "author": "Fixture Author",
+              "factChecker": "Fixture Checker",
+              "approver": "Fixture Approver",
+              "status": "approved",
+              "approvedAt": "2026-07-20T12:00:00+02:00"
+            },
+            "notes": "Synthetic claim for schema validation."
+          }
+        ]
+      }
+    ],
+    "assetRights": [
+      {
+        "assetId": "foundation_art",
+        "authorOrSource": "Sortoria QA",
+        "licence": "Internal fixture only",
+        "proofRef": "private/rights/foundation_art.txt",
+        "allowedUse": "Tests only",
+        "attribution": "",
+        "reviewedBy": "Fixture Approver",
+        "approvedAt": "2026-07-20T12:00:00+02:00"
+      }
+    ]
+  }
+}

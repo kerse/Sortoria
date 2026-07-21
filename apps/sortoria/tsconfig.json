@@ -1,0 +1,24 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["DOM", "DOM.Iterable", "ES2024"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "paths": {
+      "@sortoria/design-tokens": ["../../packages/design-tokens/src/index.ts"],
+      "@sortoria/game-content": ["../../packages/game-content/src/index.ts"],
+      "@sortoria/game-content/*": ["../../packages/game-content/*"],
+      "@sortoria/game-contracts": ["../../packages/game-contracts/src/index.ts"],
+      "@sortoria/game-core": ["../../packages/game-core/src/index.ts"]
+    },
+    "types": ["vite/client"]
+  },
+  "include": ["src/**/*.ts", "vite.config.ts"],
+  "references": [
+    { "path": "../../packages/game-contracts" },
+    { "path": "../../packages/game-core" },
+    { "path": "../../packages/game-content" },
+    { "path": "../../packages/design-tokens" }
+  ]
+}

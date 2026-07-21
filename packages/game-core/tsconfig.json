@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024"],
+    "outDir": "dist",
+    "paths": {
+      "@sortoria/game-contracts": ["../game-contracts/src/index.ts"]
+    },
+    "rootDir": "src",
+    "types": []
+  },
+  "include": ["src/**/*.ts"],
+  "references": [{ "path": "../game-contracts" }]
+}

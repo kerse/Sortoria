@@ -1,0 +1,72 @@
+{
+  "id": "edible_or_not",
+  "packId": "first_playtest",
+  "order": 0,
+  "titleKey": "levels.edible_or_not.title",
+  "subtitleKey": "levels.edible_or_not.subtitle",
+  "difficulty": 1,
+  "mode": "single_category",
+  "categories": [
+    { "id": "food", "titleKey": "categories.food", "order": 0 },
+    { "id": "not_food", "titleKey": "categories.not_food", "order": 1 }
+  ],
+  "cards": [
+    {
+      "id": "apple",
+      "titleKey": "cards.apple.title",
+      "shortTitleKey": "cards.apple.short_title",
+      "correctCategoryId": "food",
+      "explanationKey": "cards.apple.explanation"
+    },
+    {
+      "id": "bread",
+      "titleKey": "cards.bread.title",
+      "shortTitleKey": "cards.bread.short_title",
+      "correctCategoryId": "food",
+      "explanationKey": "cards.bread.explanation"
+    },
+    {
+      "id": "cheese",
+      "titleKey": "cards.cheese.title",
+      "shortTitleKey": "cards.cheese.short_title",
+      "correctCategoryId": "food",
+      "explanationKey": "cards.cheese.explanation"
+    },
+    {
+      "id": "rice",
+      "titleKey": "cards.rice.title",
+      "shortTitleKey": "cards.rice.short_title",
+      "correctCategoryId": "food",
+      "explanationKey": "cards.rice.explanation"
+    },
+    {
+      "id": "stone",
+      "titleKey": "cards.stone.title",
+      "shortTitleKey": "cards.stone.short_title",
+      "correctCategoryId": "not_food",
+      "explanationKey": "cards.stone.explanation"
+    },
+    {
+      "id": "candle",
+      "titleKey": "cards.candle.title",
+      "shortTitleKey": "cards.candle.short_title",
+      "correctCategoryId": "not_food",
+      "explanationKey": "cards.candle.explanation"
+    },
+    {
+      "id": "book",
+      "titleKey": "cards.book.title",
+      "shortTitleKey": "cards.book.short_title",
+      "correctCategoryId": "not_food",
+      "explanationKey": "cards.book.explanation"
+    },
+    {
+      "id": "shoe",
+      "titleKey": "cards.shoe.title",
+      "shortTitleKey": "cards.shoe.short_title",
+      "correctCategoryId": "not_food",
+      "explanationKey": "cards.shoe.explanation"
+    }
+  ],
+  "completionKey": "levels.edible_or_not.completion"
+}

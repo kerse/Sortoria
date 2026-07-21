@@ -1,0 +1,535 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "id": "history_starter",
+    "theme": "history",
+    "titleKey": "packs.history_starter.title",
+    "descriptionKey": "packs.history_starter.description",
+    "status": "draft",
+    "approval": null
+  },
+  "levels": [
+    {
+      "id": "before_or_after_1500",
+      "packId": "history_starter",
+      "order": 0,
+      "titleKey": "levels.before_or_after_1500.title",
+      "subtitleKey": "levels.before_or_after_1500.subtitle",
+      "difficulty": 1,
+      "mode": "single_category",
+      "categories": [
+        { "id": "before_1500", "titleKey": "categories.before_1500", "order": 0 },
+        { "id": "after_1500", "titleKey": "categories.after_1500", "order": 1 }
+      ],
+      "cards": [
+        {
+          "id": "great_pyramid",
+          "titleKey": "cards.great_pyramid.title",
+          "shortTitleKey": "cards.great_pyramid.short_title",
+          "correctCategoryId": "before_1500",
+          "explanationKey": "cards.great_pyramid.explanation"
+        },
+        {
+          "id": "ancient_olympics",
+          "titleKey": "cards.ancient_olympics.title",
+          "shortTitleKey": "cards.ancient_olympics.short_title",
+          "correctCategoryId": "before_1500",
+          "explanationKey": "cards.ancient_olympics.explanation"
+        },
+        {
+          "id": "western_rome_falls",
+          "titleKey": "cards.western_rome_falls.title",
+          "shortTitleKey": "cards.western_rome_falls.short_title",
+          "correctCategoryId": "before_1500",
+          "explanationKey": "cards.western_rome_falls.explanation"
+        },
+        {
+          "id": "gutenberg_bible",
+          "titleKey": "cards.gutenberg_bible.title",
+          "shortTitleKey": "cards.gutenberg_bible.short_title",
+          "correctCategoryId": "before_1500",
+          "explanationKey": "cards.gutenberg_bible.explanation"
+        },
+        {
+          "id": "magellan_expedition",
+          "titleKey": "cards.magellan_expedition.title",
+          "shortTitleKey": "cards.magellan_expedition.short_title",
+          "correctCategoryId": "after_1500",
+          "explanationKey": "cards.magellan_expedition.explanation"
+        },
+        {
+          "id": "declaration_adopted",
+          "titleKey": "cards.declaration_adopted.title",
+          "shortTitleKey": "cards.declaration_adopted.short_title",
+          "correctCategoryId": "after_1500",
+          "explanationKey": "cards.declaration_adopted.explanation"
+        },
+        {
+          "id": "wright_first_flight",
+          "titleKey": "cards.wright_first_flight.title",
+          "shortTitleKey": "cards.wright_first_flight.short_title",
+          "correctCategoryId": "after_1500",
+          "explanationKey": "cards.wright_first_flight.explanation"
+        },
+        {
+          "id": "apollo_11_landing",
+          "titleKey": "cards.apollo_11_landing.title",
+          "shortTitleKey": "cards.apollo_11_landing.short_title",
+          "correctCategoryId": "after_1500",
+          "explanationKey": "cards.apollo_11_landing.explanation"
+        }
+      ],
+      "completionKey": "levels.before_or_after_1500.completion"
+    },
+    {
+      "id": "born_before_or_after_1800",
+      "packId": "history_starter",
+      "order": 1,
+      "titleKey": "levels.born_before_or_after_1800.title",
+      "subtitleKey": "levels.born_before_or_after_1800.subtitle",
+      "difficulty": 2,
+      "mode": "single_category",
+      "categories": [
+        { "id": "born_before_1800", "titleKey": "categories.born_before_1800", "order": 0 },
+        { "id": "born_after_1800", "titleKey": "categories.born_after_1800", "order": 1 }
+      ],
+      "cards": [
+        {
+          "id": "leonardo_da_vinci",
+          "titleKey": "cards.leonardo_da_vinci.title",
+          "shortTitleKey": "cards.leonardo_da_vinci.short_title",
+          "correctCategoryId": "born_before_1800",
+          "explanationKey": "cards.leonardo_da_vinci.explanation"
+        },
+        {
+          "id": "william_shakespeare",
+          "titleKey": "cards.william_shakespeare.title",
+          "shortTitleKey": "cards.william_shakespeare.short_title",
+          "correctCategoryId": "born_before_1800",
+          "explanationKey": "cards.william_shakespeare.explanation"
+        },
+        {
+          "id": "isaac_newton",
+          "titleKey": "cards.isaac_newton.title",
+          "shortTitleKey": "cards.isaac_newton.short_title",
+          "correctCategoryId": "born_before_1800",
+          "explanationKey": "cards.isaac_newton.explanation"
+        },
+        {
+          "id": "wolfgang_mozart",
+          "titleKey": "cards.wolfgang_mozart.title",
+          "shortTitleKey": "cards.wolfgang_mozart.short_title",
+          "correctCategoryId": "born_before_1800",
+          "explanationKey": "cards.wolfgang_mozart.explanation"
+        },
+        {
+          "id": "charles_darwin",
+          "titleKey": "cards.charles_darwin.title",
+          "shortTitleKey": "cards.charles_darwin.short_title",
+          "correctCategoryId": "born_after_1800",
+          "explanationKey": "cards.charles_darwin.explanation"
+        },
+        {
+          "id": "marie_curie",
+          "titleKey": "cards.marie_curie.title",
+          "shortTitleKey": "cards.marie_curie.short_title",
+          "correctCategoryId": "born_after_1800",
+          "explanationKey": "cards.marie_curie.explanation"
+        },
+        {
+          "id": "mahatma_gandhi",
+          "titleKey": "cards.mahatma_gandhi.title",
+          "shortTitleKey": "cards.mahatma_gandhi.short_title",
+          "correctCategoryId": "born_after_1800",
+          "explanationKey": "cards.mahatma_gandhi.explanation"
+        },
+        {
+          "id": "albert_einstein",
+          "titleKey": "cards.albert_einstein.title",
+          "shortTitleKey": "cards.albert_einstein.short_title",
+          "correctCategoryId": "born_after_1800",
+          "explanationKey": "cards.albert_einstein.explanation"
+        }
+      ],
+      "completionKey": "levels.born_before_or_after_1800.completion"
+    }
+  ],
+  "en": {
+    "packs.history_starter.title": "History Starter",
+    "packs.history_starter.description": "Sort well-documented events and people by date.",
+    "levels.before_or_after_1500.title": "Before or After 1500?",
+    "levels.before_or_after_1500.subtitle": "Sort each event by whether it happened before or after the year 1500.",
+    "levels.before_or_after_1500.completion": "A single dividing year can help organize events separated by thousands of years.",
+    "categories.before_1500": "Before 1500",
+    "categories.after_1500": "After 1500",
+    "cards.great_pyramid.title": "The Great Pyramid was built around 2560 BCE",
+    "cards.great_pyramid.short_title": "Great Pyramid",
+    "cards.great_pyramid.explanation": "The Great Pyramid at Giza was built around 2560 BCE, long before 1500.",
+    "cards.ancient_olympics.title": "The first recorded ancient Olympic Games were in 776 BCE",
+    "cards.ancient_olympics.short_title": "Ancient Olympics",
+    "cards.ancient_olympics.explanation": "The traditional date for the first recorded ancient Olympic Games is 776 BCE, before 1500.",
+    "cards.western_rome_falls.title": "The Western Roman Empire fell in 476 CE",
+    "cards.western_rome_falls.short_title": "Western Rome falls",
+    "cards.western_rome_falls.explanation": "The Western Roman Empire fell in 476 CE, more than a thousand years before 1500.",
+    "cards.gutenberg_bible.title": "The Gutenberg Bible was printed in 1454–1455",
+    "cards.gutenberg_bible.short_title": "Gutenberg Bible",
+    "cards.gutenberg_bible.explanation": "The Gutenberg Bible was printed in 1454–1455, shortly before 1500.",
+    "cards.magellan_expedition.title": "Magellan's expedition began in 1519",
+    "cards.magellan_expedition.short_title": "Magellan expedition",
+    "cards.magellan_expedition.explanation": "The expedition led by Ferdinand Magellan began in 1519, after 1500.",
+    "cards.declaration_adopted.title": "The U.S. Declaration of Independence was adopted in 1776",
+    "cards.declaration_adopted.short_title": "U.S. Declaration",
+    "cards.declaration_adopted.explanation": "The Continental Congress adopted the Declaration of Independence in 1776, after 1500.",
+    "cards.wright_first_flight.title": "The Wright brothers made their first successful powered flight in 1903",
+    "cards.wright_first_flight.short_title": "First powered flight",
+    "cards.wright_first_flight.explanation": "The Wright brothers' first successful powered, controlled flight took place in 1903, after 1500.",
+    "cards.apollo_11_landing.title": "Apollo 11 landed humans on the Moon in 1969",
+    "cards.apollo_11_landing.short_title": "Apollo 11",
+    "cards.apollo_11_landing.explanation": "Apollo 11 achieved the first human Moon landing in 1969, after 1500.",
+    "levels.born_before_or_after_1800.title": "Born Before or After 1800?",
+    "levels.born_before_or_after_1800.subtitle": "Sort each person by the year they were born.",
+    "levels.born_before_or_after_1800.completion": "These lives span the Renaissance, the Scientific Revolution, and the modern era.",
+    "categories.born_before_1800": "Born before 1800",
+    "categories.born_after_1800": "Born after 1800",
+    "cards.leonardo_da_vinci.title": "Leonardo da Vinci — born 1452",
+    "cards.leonardo_da_vinci.short_title": "Leonardo da Vinci",
+    "cards.leonardo_da_vinci.explanation": "Leonardo da Vinci was born in 1452, before 1800.",
+    "cards.william_shakespeare.title": "William Shakespeare — born 1564",
+    "cards.william_shakespeare.short_title": "William Shakespeare",
+    "cards.william_shakespeare.explanation": "William Shakespeare was born in April 1564, before 1800.",
+    "cards.isaac_newton.title": "Isaac Newton — born 1642",
+    "cards.isaac_newton.short_title": "Isaac Newton",
+    "cards.isaac_newton.explanation": "The Royal Society records Isaac Newton's birth in 1642, before 1800.",
+    "cards.wolfgang_mozart.title": "Wolfgang Amadeus Mozart — born 1756",
+    "cards.wolfgang_mozart.short_title": "Wolfgang Mozart",
+    "cards.wolfgang_mozart.explanation": "Wolfgang Amadeus Mozart was born in 1756, before 1800.",
+    "cards.charles_darwin.title": "Charles Darwin — born 1809",
+    "cards.charles_darwin.short_title": "Charles Darwin",
+    "cards.charles_darwin.explanation": "Charles Darwin was born in 1809, after 1800.",
+    "cards.marie_curie.title": "Marie Curie — born 1867",
+    "cards.marie_curie.short_title": "Marie Curie",
+    "cards.marie_curie.explanation": "Marie Curie was born in 1867, after 1800.",
+    "cards.mahatma_gandhi.title": "Mahatma Gandhi — born 1869",
+    "cards.mahatma_gandhi.short_title": "Mahatma Gandhi",
+    "cards.mahatma_gandhi.explanation": "Mohandas Karamchand Gandhi was born in 1869, after 1800.",
+    "cards.albert_einstein.title": "Albert Einstein — born 1879",
+    "cards.albert_einstein.short_title": "Albert Einstein",
+    "cards.albert_einstein.explanation": "Albert Einstein was born in 1879, after 1800."
+  },
+  "editorial": [
+    {
+      "levelId": "before_or_after_1500",
+      "claims": [
+        {
+          "claimRef": "cards.great_pyramid.answer",
+          "sources": [
+            {
+              "title": "Timeline: Great Pyramid of Giza",
+              "publisherOrAuthor": "World History Encyclopedia",
+              "urlOrCitation": "https://www.worldhistory.org/timeline/Great_Pyramid_of_Giza/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and English wording; human review required."
+        },
+        {
+          "claimRef": "cards.ancient_olympics.answer",
+          "sources": [
+            {
+              "title": "Ancient Olympic Apocrypha",
+              "publisherOrAuthor": "Olympic World Library",
+              "urlOrCitation": "https://library.olympics.com/digitalCollection/DigitalCollectionAttachmentDownloadHandler.ashx?documentId=2435425&parentDocumentId=2435424&skipCopyright=true&skipWatermark=true",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Uses the traditional first-recorded date; human review required."
+        },
+        {
+          "claimRef": "cards.western_rome_falls.answer",
+          "sources": [
+            {
+              "title": "The Roman Empire (27 B.C.–393 A.D.)",
+              "publisherOrAuthor": "The Metropolitan Museum of Art",
+              "urlOrCitation": "https://www.metmuseum.org/de/essays/the-roman-empire-27-b-c-393-a-d",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Refers specifically to the Western Roman Empire; human review required."
+        },
+        {
+          "claimRef": "cards.gutenberg_bible.answer",
+          "sources": [
+            {
+              "title": "The Gutenberg Bible at the Library of Congress",
+              "publisherOrAuthor": "Library of Congress",
+              "urlOrCitation": "https://guides.loc.gov/gutenberg",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and English wording; human review required."
+        },
+        {
+          "claimRef": "cards.magellan_expedition.answer",
+          "sources": [
+            {
+              "title": "Discovery and Empire: The French in the South Seas",
+              "publisherOrAuthor": "Library of Congress digital collection",
+              "urlOrCitation": "https://tile.loc.gov/storage-services/master/gdc/gdcebookspublic/20/21/30/28/53/2021302853/2021302853.pdf",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Source identifies the expedition as 1519–1522; human review required."
+        },
+        {
+          "claimRef": "cards.declaration_adopted.answer",
+          "sources": [
+            {
+              "title": "Declaration of Independence (1776)",
+              "publisherOrAuthor": "U.S. National Archives",
+              "urlOrCitation": "https://www.archives.gov/milestone-documents/declaration-of-independence",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Uses adoption rather than signing date; human review required."
+        },
+        {
+          "claimRef": "cards.wright_first_flight.answer",
+          "sources": [
+            {
+              "title": "The Wright Brothers Made History at Kitty Hawk",
+              "publisherOrAuthor": "Smithsonian National Air and Space Museum",
+              "urlOrCitation": "https://airandspace.si.edu/stories/editorial/wright-brothers-made-history-kitty-hawk",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Specifies powered and controlled flight to avoid ambiguity; human review required."
+        },
+        {
+          "claimRef": "cards.apollo_11_landing.answer",
+          "sources": [
+            {
+              "title": "Apollo 11 Mission Overview",
+              "publisherOrAuthor": "NASA",
+              "urlOrCitation": "https://www.nasa.gov/mission/apollo-11/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and English wording; human review required."
+        }
+      ]
+    },
+    {
+      "levelId": "born_before_or_after_1800",
+      "claims": [
+        {
+          "claimRef": "cards.leonardo_da_vinci.answer",
+          "sources": [
+            {
+              "title": "Leonardo da Vinci: Biography",
+              "publisherOrAuthor": "Museo Leonardiano di Vinci",
+              "urlOrCitation": "https://museoleonardiano.it/en/leonardo-in-vinci/biografia/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and English wording; human review required."
+        },
+        {
+          "claimRef": "cards.william_shakespeare.answer",
+          "sources": [
+            {
+              "title": "When Was Shakespeare Born?",
+              "publisherOrAuthor": "Shakespeare Birthplace Trust",
+              "urlOrCitation": "https://www.shakespeare.org.uk/explore-shakespeare/shakespedia/william-shakespeare/when-was-shakespeare-born/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Uses the certain month and year, not the traditionally assigned day; human review required."
+        },
+        {
+          "claimRef": "cards.isaac_newton.answer",
+          "sources": [
+            {
+              "title": "Isaac Newton archival authority record",
+              "publisherOrAuthor": "The Royal Society",
+              "urlOrCitation": "https://catalogues.royalsociety.org/CalmView/Record.aspx?AddBasket=NA8414&id=NA8414&pos=1&src=CalmView.Persons",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Uses the source's Old Style year 1642; human review required."
+        },
+        {
+          "claimRef": "cards.wolfgang_mozart.answer",
+          "sources": [
+            {
+              "title": "Wolfgang Amadé Mozart",
+              "publisherOrAuthor": "International Mozarteum Foundation",
+              "urlOrCitation": "https://mozarteum.at/en/wolfgang-amade-mozart",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and English wording; human review required."
+        },
+        {
+          "claimRef": "cards.charles_darwin.answer",
+          "sources": [
+            {
+              "title": "Darwin timeline",
+              "publisherOrAuthor": "Darwin Correspondence Project, University of Cambridge",
+              "urlOrCitation": "https://www.darwinproject.ac.uk/learning-resources/timeline",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and English wording; human review required."
+        },
+        {
+          "claimRef": "cards.marie_curie.answer",
+          "sources": [
+            {
+              "title": "Marie Curie – Biographical",
+              "publisherOrAuthor": "Nobel Prize Outreach",
+              "urlOrCitation": "https://www.nobelprize.org/prizes/chemistry/1911/marie-curie/biographical/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and English wording; human review required."
+        },
+        {
+          "claimRef": "cards.mahatma_gandhi.answer",
+          "sources": [
+            {
+              "title": "Chronology of Mahatma Gandhi",
+              "publisherOrAuthor": "Gandhi Smriti and Darshan Samiti, Government of India",
+              "urlOrCitation": "https://gandhismriti.gov.in/more/chronology-mahatma-gandhi",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and English wording; human review required."
+        },
+        {
+          "claimRef": "cards.albert_einstein.answer",
+          "sources": [
+            {
+              "title": "Albert Einstein – Facts",
+              "publisherOrAuthor": "Nobel Prize Outreach",
+              "urlOrCitation": "https://www.nobelprize.org/laureate/26",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Draft classification and English wording; human review required."
+        }
+      ]
+    }
+  ]
+}

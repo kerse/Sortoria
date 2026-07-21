@@ -1,14 +1,46 @@
 {
-  "name": "sortwise-prototype",
-  "version": "0.1.0",
+  "name": "sortoria-workspace",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@11.15.1",
+  "engines": {
+    "node": ">=24.18.0 <25",
+    "pnpm": ">=11.15.1 <12"
+  },
   "scripts": {
-    "start": "python -m http.server 4173 --bind 127.0.0.1",
-    "start:lan": "python -m http.server 4173 --bind 0.0.0.0",
-    "test": "playwright test"
+    "build": "tsc -b --force --pretty false && pnpm --filter @sortoria/app exec vite build",
+    "check": "pnpm run check:runtime && pnpm run format:check && pnpm run lint && pnpm run check:boundaries && pnpm run typecheck && pnpm run test && pnpm run build",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "check:runtime": "node scripts/check-runtime.mjs",
+    "ci:check": "pnpm run check && pnpm run verify:subpath-build && pnpm run content:validate && pnpm run verify:negative-gates && pnpm run verify:e2e-migration && pnpm run test:e2e",
+    "content:validate": "node scripts/validate-content.mjs && node scripts/content-correction-audit.mjs && node scripts/content-asset-pipeline.mjs && node scripts/content-draft-audit.mjs && node scripts/content-localization-draft-audit.mjs",
+    "content:assets:audit": "node scripts/content-asset-pipeline.mjs",
+    "content:assets:build": "node scripts/content-asset-pipeline.mjs --write",
+    "content:corrections:audit": "node scripts/content-correction-audit.mjs",
+    "content:drafts:audit": "node scripts/content-draft-audit.mjs",
+    "content:localization:drafts:audit": "node scripts/content-localization-draft-audit.mjs",
+    "content:launch:audit": "node scripts/launch-content-audit.mjs",
+    "content:launch:status": "node scripts/launch-content-audit.mjs --status",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc -b --pretty false",
+    "verify:negative-gates": "node scripts/verify-foundation-gates.mjs",
+    "verify:e2e-migration": "node scripts/verify-e2e-migration.mjs",
+    "verify:subpath-build": "node scripts/verify-subpath-build.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "1.61.1"
+    "@axe-core/playwright": "4.10.2",
+    "@biomejs/biome": "2.5.4",
+    "@playwright/test": "1.61.1",
+    "fast-check": "4.9.0",
+    "sharp": "0.35.3",
+    "typescript": "7.0.2",
+    "vite": "8.1.5",
+    "vitest": "4.1.10",
+    "zod": "4.4.3"
   }
 }

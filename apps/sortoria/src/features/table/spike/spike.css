@@ -1,0 +1,73 @@
+@import "@sortoria/design-tokens/tokens.css";
+
+:root {
+  --spike-font-scale: 1;
+  color: var(--color-text);
+  background: var(--color-canvas);
+  font-family: var(--font-family);
+}
+
+body {
+  margin: 0;
+}
+
+#spike-root {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--space-md);
+}
+
+.spike-surface {
+  position: relative;
+  height: min(70vh, 42rem);
+  min-height: 28rem;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overscroll-behavior: contain;
+}
+
+.spike-canvas {
+  position: relative;
+  width: 100%;
+  height: 72rem;
+  min-width: 0;
+}
+
+.spike-card {
+  position: absolute;
+  left: calc(var(--logical-x) * (100% - 13rem) / 10000);
+  top: calc(var(--logical-y) * 42rem / 10000);
+  width: 13rem;
+  min-height: 7rem;
+  padding: var(--space-md);
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-raised);
+  font: inherit;
+  font-size: calc(var(--font-size-md) * var(--spike-font-scale));
+  line-height: var(--font-line-body);
+  rotate: var(--rotation);
+  touch-action: none;
+  contain: layout paint style;
+}
+
+.spike-run {
+  margin-block: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  font: inherit;
+}
+
+@media (max-width: 24rem) {
+  #spike-root {
+    padding: var(--space-sm);
+  }
+
+  .spike-card {
+    width: 10.5rem;
+    left: calc(var(--logical-x) * (100% - 10.5rem) / 10000);
+  }
+}

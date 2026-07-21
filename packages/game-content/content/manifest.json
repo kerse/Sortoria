@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "1.0.0",
+  "defaultLocale": "en",
+  "supportedLocales": ["en"],
+  "packs": [
+    {
+      "id": "first_playtest",
+      "order": 0,
+      "titleKey": "packs.first_playtest.title",
+      "descriptionKey": "packs.first_playtest.description",
+      "levelIds": ["edible_or_not"],
+      "accessRule": "free"
+    }
+  ],
+  "assets": []
+}

@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "status": "draft",
+  "launchLocales": ["en", "es", "pt-BR", "de", "fr", "ja", "ko", "ru", "tr", "id"],
+  "source": {
+    "locale": "en",
+    "packIds": [
+      "history_starter",
+      "science_starter",
+      "geography_starter",
+      "nature_starter",
+      "culture_starter",
+      "satisfying_starter"
+    ],
+    "keyCount": 280,
+    "contentSha256": "b6c9dec4039e570c90861c2939186fe2e516d5f4835a1fae2127e8a82a14e854"
+  },
+  "targets": [
+    {
+      "locale": "es",
+      "status": "draft",
+      "sourceContentSha256": "b6c9dec4039e570c90861c2939186fe2e516d5f4835a1fae2127e8a82a14e854",
+      "catalogPath": "locales/es.json",
+      "catalogContentSha256": "8374f585faf803d94c849aa1dcd43db89fd1ea867553324cddba33806a977a2c",
+      "translator": null,
+      "reviewer": null,
+      "approver": null,
+      "approvedAt": null
+    },
+    {
+      "locale": "pt-BR",
+      "status": "draft",
+      "sourceContentSha256": "b6c9dec4039e570c90861c2939186fe2e516d5f4835a1fae2127e8a82a14e854",
+      "catalogPath": "locales/pt-BR.json",
+      "catalogContentSha256": "f93a7e1cd8a00388ecb3dae44edb0fa8f03eb8c0fbbacd523b66bffd3c416ffa",
+      "translator": null,
+      "reviewer": null,
+      "approver": null,
+      "approvedAt": null
+    },
+    {
+      "locale": "de",
+      "status": "draft",
+      "sourceContentSha256": "b6c9dec4039e570c90861c2939186fe2e516d5f4835a1fae2127e8a82a14e854",
+      "catalogPath": "locales/de.json",
+      "catalogContentSha256": "77528b6e16c60f1d600823342413694b699c0deee035ab2e2482b4b9329050f0",
+      "translator": null,
+      "reviewer": null,
+      "approver": null,
+      "approvedAt": null
+    },
+    {
+      "locale": "fr",
+      "status": "draft",
+      "sourceContentSha256": "b6c9dec4039e570c90861c2939186fe2e516d5f4835a1fae2127e8a82a14e854",
+      "catalogPath": "locales/fr.json",
+      "catalogContentSha256": "674be4bcfb5c068d2299e790df081b6fd78177e66db9c4513f213720086e6293",
+      "translator": null,
+      "reviewer": null,
+      "approver": null,
+      "approvedAt": null
+    },
+    {
+      "locale": "ja",
+      "status": "draft",
+      "sourceContentSha256": "b6c9dec4039e570c90861c2939186fe2e516d5f4835a1fae2127e8a82a14e854",
+      "catalogPath": "locales/ja.json",
+      "catalogContentSha256": "f539988ee717131aede61e669f3dd4960922556db0365b3f5d2f6b0d3bba8e3f",
+      "translator": null,
+      "reviewer": null,
+      "approver": null,
+      "approvedAt": null
+    },
+    {
+      "locale": "ko",
+      "status": "draft",
+      "sourceContentSha256": "b6c9dec4039e570c90861c2939186fe2e516d5f4835a1fae2127e8a82a14e854",
+      "catalogPath": "locales/ko.json",
+      "catalogContentSha256": "48f1d863611dd1fbb090c66831e1a0a1c20e5f559486d3ee53ac912516d6fea0",
+      "translator": null,
+      "reviewer": null,
+      "approver": null,
+      "approvedAt": null
+    },
+    {
+      "locale": "ru",
+      "status": "draft",
+      "sourceContentSha256": "b6c9dec4039e570c90861c2939186fe2e516d5f4835a1fae2127e8a82a14e854",
+      "catalogPath": "locales/ru.json",
+      "catalogContentSha256": "b6c5fba657859d4dc71cc36594d1fdbe1245c932ce19515a0491cd8e6f6d8572",
+      "translator": null,
+      "reviewer": null,
+      "approver": null,
+      "approvedAt": null
+    },
+    {
+      "locale": "tr",
+      "status": "draft",
+      "sourceContentSha256": "b6c9dec4039e570c90861c2939186fe2e516d5f4835a1fae2127e8a82a14e854",
+      "catalogPath": "locales/tr.json",
+      "catalogContentSha256": "15c5abca4320f8d1a37ca15a017185b80680460b48b94c63cb62891880d424a4",
+      "translator": null,
+      "reviewer": null,
+      "approver": null,
+      "approvedAt": null
+    },
+    {
+      "locale": "id",
+      "status": "draft",
+      "sourceContentSha256": "b6c9dec4039e570c90861c2939186fe2e516d5f4835a1fae2127e8a82a14e854",
+      "catalogPath": "locales/id.json",
+      "catalogContentSha256": "4235c4f4d65b8c3d48cd14896f4bcb39ce20a0ba276668a816c418a0c405dda1",
+      "translator": null,
+      "reviewer": null,
+      "approver": null,
+      "approvedAt": null
+    }
+  ],
+  "pseudolocale": {
+    "locale": "en-XA",
+    "generatedFrom": "en",
+    "contentSha256": "40e1a3c52ede28ee3ccedb845afc7cf306b7614fbe30f7f60f6836b4a760f1ae"
+  },
+  "approval": null
+}

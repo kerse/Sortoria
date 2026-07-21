@@ -1,0 +1,7 @@
+# CNT-03E9 Turkish localization draft evidence
+
+Status: Turkish authoring draft complete; translator, linguistic reviewer, editorial approver, and final approval **not passed**.
+
+`packages/game-content/editorial/locales/tr.json` contains natural Turkish application copy for the exact 280-key canonical English union. It is bound to source SHA-256 `b6c9dec4039e570c90861c2939186fe2e516d5f4835a1fae2127e8a82a14e854` and catalog SHA-256 `15c5abca4320f8d1a37ca15a017185b80680460b48b94c63cb62891880d424a4`. Dates, numbers, names, formulas, mathematical notation, scientific classes, facts, and classifications remain exact. Conventional Turkish names are used for countries, species, artworks, and instruments. The English palindrome words and exact reversed forms remain lowercase Latin text while the explanations are Turkish.
+
+The catalog is non-shipped and `tr` remains a draft. All human role and approval fields are null. All nine target locales now have checksum-bound draft catalogs. No locale assets are included.

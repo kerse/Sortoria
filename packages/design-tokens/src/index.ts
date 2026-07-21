@@ -1,0 +1,70 @@
+export const designTokens = {
+  color: {
+    canvas: "#3b2d25",
+    onCanvas: "#fffaf2",
+    surface: "#f6efe5",
+    surfaceRaised: "#fffaf2",
+    text: "#251a15",
+    textMuted: "#66554a",
+    border: "#806b5d",
+    accent: "#0b6b57",
+    onAccent: "#ffffff",
+    focus: "#005fcc",
+    success: "#176b3a",
+    successSurface: "#dff4e7",
+    error: "#a12b32",
+    errorSurface: "#fde7e8",
+    disabled: "#6f6259",
+    disabledSurface: "#e3ddd5",
+    dropTarget: "#0f625b",
+  },
+  font: {
+    family: "ui-rounded, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    sizeSm: "0.875rem",
+    sizeMd: "1rem",
+    sizeLg: "1.25rem",
+    sizeXl: "1.75rem",
+    lineCompact: 1.25,
+    lineBody: 1.5,
+    weightRegular: 400,
+    weightMedium: 600,
+    weightBold: 700,
+  },
+  space: {
+    xs: "0.25rem",
+    sm: "0.5rem",
+    md: "1rem",
+    lg: "1.5rem",
+    xl: "2rem",
+  },
+  radius: {
+    sm: "0.375rem",
+    md: "0.75rem",
+    lg: "1rem",
+    round: "999px",
+  },
+  elevation: {
+    resting: "0 1px 2px rgb(37 26 21 / 18%)",
+    raised: "0 8px 20px rgb(37 26 21 / 24%)",
+    overlay: "0 16px 40px rgb(37 26 21 / 32%)",
+  },
+  layer: {
+    base: 0,
+    card: 10,
+    liftedCard: 100,
+    stickyControls: 200,
+    dialog: 400,
+    announcement: 500,
+  },
+  duration: {
+    instant: "0ms",
+    quick: "120ms",
+    standard: "180ms",
+    deliberate: "260ms",
+    reducedFade: "80ms",
+  },
+} as const;
+
+export type DesignTokens = typeof designTokens;
+
+export const foundationToken = "sortoria" as const;

@@ -1,0 +1,157 @@
+{
+  "levelId": "edible_or_not",
+  "claims": [
+    {
+      "claimRef": "cards.apple.answer",
+      "sources": [
+        {
+          "title": "Apple",
+          "publisherOrAuthor": "Merriam-Webster",
+          "urlOrCitation": "https://www.merriam-webster.com/dictionary/apple",
+          "accessedAt": "2026-07-20"
+        }
+      ],
+      "review": {
+        "author": "Legacy Sortoria prototype content author",
+        "factChecker": "Кирилл",
+        "approver": "Кирилл, повелитель приложения",
+        "status": "approved",
+        "approvedAt": "2026-07-20T20:49:36+02:00"
+      },
+      "notes": "Answer and wording preserved from the prototype."
+    },
+    {
+      "claimRef": "cards.bread.answer",
+      "sources": [
+        {
+          "title": "Bread",
+          "publisherOrAuthor": "Merriam-Webster",
+          "urlOrCitation": "https://www.merriam-webster.com/dictionary/bread",
+          "accessedAt": "2026-07-20"
+        }
+      ],
+      "review": {
+        "author": "Legacy Sortoria prototype content author",
+        "factChecker": "Кирилл",
+        "approver": "Кирилл, повелитель приложения",
+        "status": "approved",
+        "approvedAt": "2026-07-20T20:49:36+02:00"
+      },
+      "notes": "Answer and wording preserved from the prototype."
+    },
+    {
+      "claimRef": "cards.cheese.answer",
+      "sources": [
+        {
+          "title": "Cheese",
+          "publisherOrAuthor": "Merriam-Webster",
+          "urlOrCitation": "https://www.merriam-webster.com/dictionary/cheese",
+          "accessedAt": "2026-07-20"
+        }
+      ],
+      "review": {
+        "author": "Legacy Sortoria prototype content author",
+        "factChecker": "Кирилл",
+        "approver": "Кирилл, повелитель приложения",
+        "status": "approved",
+        "approvedAt": "2026-07-20T20:49:36+02:00"
+      },
+      "notes": "Answer and wording preserved from the prototype."
+    },
+    {
+      "claimRef": "cards.rice.answer",
+      "sources": [
+        {
+          "title": "Rice",
+          "publisherOrAuthor": "Merriam-Webster",
+          "urlOrCitation": "https://www.merriam-webster.com/dictionary/rice",
+          "accessedAt": "2026-07-20"
+        }
+      ],
+      "review": {
+        "author": "Legacy Sortoria prototype content author",
+        "factChecker": "Кирилл",
+        "approver": "Кирилл, повелитель приложения",
+        "status": "approved",
+        "approvedAt": "2026-07-20T20:49:36+02:00"
+      },
+      "notes": "Answer and wording preserved from the prototype."
+    },
+    {
+      "claimRef": "cards.stone.answer",
+      "sources": [
+        {
+          "title": "Stone",
+          "publisherOrAuthor": "Merriam-Webster",
+          "urlOrCitation": "https://www.merriam-webster.com/dictionary/stone",
+          "accessedAt": "2026-07-20"
+        }
+      ],
+      "review": {
+        "author": "Legacy Sortoria prototype content author",
+        "factChecker": "Кирилл",
+        "approver": "Кирилл, повелитель приложения",
+        "status": "approved",
+        "approvedAt": "2026-07-20T20:49:36+02:00"
+      },
+      "notes": "Answer and wording preserved from the prototype."
+    },
+    {
+      "claimRef": "cards.candle.answer",
+      "sources": [
+        {
+          "title": "Candle",
+          "publisherOrAuthor": "Merriam-Webster",
+          "urlOrCitation": "https://www.merriam-webster.com/dictionary/candle",
+          "accessedAt": "2026-07-20"
+        }
+      ],
+      "review": {
+        "author": "Legacy Sortoria prototype content author",
+        "factChecker": "Кирилл",
+        "approver": "Кирилл, повелитель приложения",
+        "status": "approved",
+        "approvedAt": "2026-07-20T20:49:36+02:00"
+      },
+      "notes": "Answer and wording preserved from the prototype."
+    },
+    {
+      "claimRef": "cards.book.answer",
+      "sources": [
+        {
+          "title": "Book",
+          "publisherOrAuthor": "Merriam-Webster",
+          "urlOrCitation": "https://www.merriam-webster.com/dictionary/book",
+          "accessedAt": "2026-07-20"
+        }
+      ],
+      "review": {
+        "author": "Legacy Sortoria prototype content author",
+        "factChecker": "Кирилл",
+        "approver": "Кирилл, повелитель приложения",
+        "status": "approved",
+        "approvedAt": "2026-07-20T20:49:36+02:00"
+      },
+      "notes": "Answer and wording preserved from the prototype."
+    },
+    {
+      "claimRef": "cards.shoe.answer",
+      "sources": [
+        {
+          "title": "Shoe",
+          "publisherOrAuthor": "Merriam-Webster",
+          "urlOrCitation": "https://www.merriam-webster.com/dictionary/shoe",
+          "accessedAt": "2026-07-20"
+        }
+      ],
+      "review": {
+        "author": "Legacy Sortoria prototype content author",
+        "factChecker": "Кирилл",
+        "approver": "Кирилл, повелитель приложения",
+        "status": "approved",
+        "approvedAt": "2026-07-20T20:49:36+02:00"
+      },
+      "notes": "Answer and wording preserved from the prototype."
+    }
+  ]
+}

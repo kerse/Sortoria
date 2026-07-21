@@ -1,0 +1,13 @@
+.navigation__page button,
+.navigation__overlay button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-md);
+  font: inherit;
+}
+
+.navigation__modal input[type="checkbox"] {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}

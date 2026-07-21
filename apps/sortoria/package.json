@@ -1,0 +1,31 @@
+{
+  "name": "@sortoria/app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "android:sync": "pnpm build:native && cap sync android && node scripts/verify-android-project.mjs",
+    "android:sync:qa": "pnpm build:native:qa && cap sync android && node scripts/verify-android-project.mjs --qa-sync",
+    "android:debug": "pnpm android:sync && android\\gradlew.bat -p android assembleDebug && node scripts/verify-android-project.mjs --debug-artifact",
+    "android:qa": "pnpm android:sync:qa && android\\gradlew.bat -p android assembleQa && node scripts/verify-android-project.mjs --qa-sync --qa-artifact",
+    "android:bundle": "pnpm android:sync && android\\gradlew.bat -p android bundleRelease && node scripts/verify-android-project.mjs --bundle-artifact",
+    "build": "tsc -b tsconfig.json && vite build",
+    "build:native": "tsc -b tsconfig.json && vite build --mode native",
+    "build:native:qa": "tsc -b tsconfig.json && vite build --mode native-qa",
+    "typecheck": "tsc -b tsconfig.json --pretty false"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.4.2",
+    "@capacitor/app": "8.1.1",
+    "@capacitor/core": "8.4.2",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/status-bar": "8.0.3",
+    "@sortoria/design-tokens": "workspace:*",
+    "@sortoria/game-content": "workspace:*",
+    "@sortoria/game-contracts": "workspace:*",
+    "@sortoria/game-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.4.2"
+  }
+}

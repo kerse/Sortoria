@@ -1,7 +1,19 @@
 node_modules/
+**/node_modules/
 test-results/
+**/test-results/
 playwright-report/
 blob-report/
+**/playwright-report/
+**/blob-report/
+
+# Future Vite and Capacitor build output
+**/dist/
+**/.vite/
+**/.capacitor/
+**/*.tsbuildinfo
+*.apk
+*.aab
 
 # Local development noise
 .DS_Store

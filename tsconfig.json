@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/game-contracts" },
+    { "path": "packages/game-core" },
+    { "path": "packages/game-content" },
+    { "path": "packages/design-tokens" },
+    { "path": "apps/sortoria" }
+  ]
+}

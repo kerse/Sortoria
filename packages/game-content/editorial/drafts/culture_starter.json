@@ -1,0 +1,511 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "id": "culture_starter",
+    "theme": "culture",
+    "titleKey": "packs.culture_starter.title",
+    "descriptionKey": "packs.culture_starter.description",
+    "status": "draft",
+    "approval": null
+  },
+  "levels": [
+    {
+      "id": "painting_or_sculpture",
+      "packId": "culture_starter",
+      "order": 0,
+      "titleKey": "levels.painting_or_sculpture.title",
+      "subtitleKey": "levels.painting_or_sculpture.subtitle",
+      "difficulty": 1,
+      "mode": "single_category",
+      "categories": [
+        { "id": "painting", "titleKey": "categories.painting", "order": 0 },
+        { "id": "sculpture", "titleKey": "categories.sculpture", "order": 1 }
+      ],
+      "cards": [
+        {
+          "id": "starry_night_painting",
+          "titleKey": "cards.starry_night_painting.title",
+          "correctCategoryId": "painting",
+          "explanationKey": "cards.starry_night_painting.explanation"
+        },
+        {
+          "id": "guernica_painting",
+          "titleKey": "cards.guernica_painting.title",
+          "correctCategoryId": "painting",
+          "explanationKey": "cards.guernica_painting.explanation"
+        },
+        {
+          "id": "american_gothic_painting",
+          "titleKey": "cards.american_gothic_painting.title",
+          "correctCategoryId": "painting",
+          "explanationKey": "cards.american_gothic_painting.explanation"
+        },
+        {
+          "id": "persistence_of_memory_painting",
+          "titleKey": "cards.persistence_of_memory_painting.title",
+          "correctCategoryId": "painting",
+          "explanationKey": "cards.persistence_of_memory_painting.explanation"
+        },
+        {
+          "id": "david_sculpture",
+          "titleKey": "cards.david_sculpture.title",
+          "correctCategoryId": "sculpture",
+          "explanationKey": "cards.david_sculpture.explanation"
+        },
+        {
+          "id": "thinker_sculpture",
+          "titleKey": "cards.thinker_sculpture.title",
+          "correctCategoryId": "sculpture",
+          "explanationKey": "cards.thinker_sculpture.explanation"
+        },
+        {
+          "id": "venus_de_milo_sculpture",
+          "titleKey": "cards.venus_de_milo_sculpture.title",
+          "correctCategoryId": "sculpture",
+          "explanationKey": "cards.venus_de_milo_sculpture.explanation"
+        },
+        {
+          "id": "winged_victory_sculpture",
+          "titleKey": "cards.winged_victory_sculpture.title",
+          "correctCategoryId": "sculpture",
+          "explanationKey": "cards.winged_victory_sculpture.explanation"
+        }
+      ],
+      "completionKey": "levels.painting_or_sculpture.completion"
+    },
+    {
+      "id": "string_or_wind_instrument",
+      "packId": "culture_starter",
+      "order": 1,
+      "titleKey": "levels.string_or_wind_instrument.title",
+      "subtitleKey": "levels.string_or_wind_instrument.subtitle",
+      "difficulty": 2,
+      "mode": "single_category",
+      "categories": [
+        {
+          "id": "string_instrument",
+          "titleKey": "categories.string_instrument",
+          "order": 0
+        },
+        {
+          "id": "wind_instrument",
+          "titleKey": "categories.wind_instrument",
+          "order": 1
+        }
+      ],
+      "cards": [
+        {
+          "id": "violin_string",
+          "titleKey": "cards.violin_string.title",
+          "correctCategoryId": "string_instrument",
+          "explanationKey": "cards.violin_string.explanation"
+        },
+        {
+          "id": "viola_string",
+          "titleKey": "cards.viola_string.title",
+          "correctCategoryId": "string_instrument",
+          "explanationKey": "cards.viola_string.explanation"
+        },
+        {
+          "id": "cello_string",
+          "titleKey": "cards.cello_string.title",
+          "correctCategoryId": "string_instrument",
+          "explanationKey": "cards.cello_string.explanation"
+        },
+        {
+          "id": "double_bass_string",
+          "titleKey": "cards.double_bass_string.title",
+          "correctCategoryId": "string_instrument",
+          "explanationKey": "cards.double_bass_string.explanation"
+        },
+        {
+          "id": "flute_wind",
+          "titleKey": "cards.flute_wind.title",
+          "correctCategoryId": "wind_instrument",
+          "explanationKey": "cards.flute_wind.explanation"
+        },
+        {
+          "id": "oboe_wind",
+          "titleKey": "cards.oboe_wind.title",
+          "correctCategoryId": "wind_instrument",
+          "explanationKey": "cards.oboe_wind.explanation"
+        },
+        {
+          "id": "clarinet_wind",
+          "titleKey": "cards.clarinet_wind.title",
+          "correctCategoryId": "wind_instrument",
+          "explanationKey": "cards.clarinet_wind.explanation"
+        },
+        {
+          "id": "bassoon_wind",
+          "titleKey": "cards.bassoon_wind.title",
+          "correctCategoryId": "wind_instrument",
+          "explanationKey": "cards.bassoon_wind.explanation"
+        }
+      ],
+      "completionKey": "levels.string_or_wind_instrument.completion"
+    }
+  ],
+  "en": {
+    "packs.culture_starter.title": "Culture Starter",
+    "packs.culture_starter.description": "Sort famous artworks and orchestral instruments by type.",
+    "levels.painting_or_sculpture.title": "Painting or Sculpture?",
+    "levels.painting_or_sculpture.subtitle": "Sort each famous artwork by its medium.",
+    "levels.painting_or_sculpture.completion": "Paintings use paint on a surface; sculptures are three-dimensional works shaped from materials such as marble or bronze.",
+    "categories.painting": "Painting",
+    "categories.sculpture": "Sculpture",
+    "cards.starry_night_painting.title": "The Starry Night",
+    "cards.starry_night_painting.explanation": "Vincent van Gogh's The Starry Night is an oil painting on canvas.",
+    "cards.guernica_painting.title": "Guernica",
+    "cards.guernica_painting.explanation": "Pablo Picasso's Guernica is an oil painting on canvas.",
+    "cards.american_gothic_painting.title": "American Gothic",
+    "cards.american_gothic_painting.explanation": "Grant Wood's American Gothic is an oil painting on beaverboard.",
+    "cards.persistence_of_memory_painting.title": "The Persistence of Memory",
+    "cards.persistence_of_memory_painting.explanation": "Salvador Dalí's The Persistence of Memory is an oil painting on canvas.",
+    "cards.david_sculpture.title": "David",
+    "cards.david_sculpture.explanation": "Michelangelo's David is a sculpture carved from white marble.",
+    "cards.thinker_sculpture.title": "The Thinker",
+    "cards.thinker_sculpture.explanation": "Auguste Rodin's The Thinker is a sculpture whose monumental version was cast in bronze.",
+    "cards.venus_de_milo_sculpture.title": "Venus de Milo",
+    "cards.venus_de_milo_sculpture.explanation": "The Venus de Milo is a marble statue made as a sculpture in the round.",
+    "cards.winged_victory_sculpture.title": "Winged Victory of Samothrace",
+    "cards.winged_victory_sculpture.explanation": "The Winged Victory of Samothrace is a marble statue made as a sculpture in the round.",
+    "levels.string_or_wind_instrument.title": "String or Wind Instrument?",
+    "levels.string_or_wind_instrument.subtitle": "Sort each orchestral instrument by its family.",
+    "levels.string_or_wind_instrument.completion": "Violin-family instruments make sound with vibrating strings; woodwinds make sound from air moving through the instrument.",
+    "categories.string_instrument": "String Instrument",
+    "categories.wind_instrument": "Wind Instrument",
+    "cards.violin_string.title": "Violin",
+    "cards.violin_string.explanation": "The violin belongs to the orchestra's string family.",
+    "cards.viola_string.title": "Viola",
+    "cards.viola_string.explanation": "The viola is the alto voice of the orchestra's string family.",
+    "cards.cello_string.title": "Cello",
+    "cards.cello_string.explanation": "The cello belongs to the orchestra's string family.",
+    "cards.double_bass_string.title": "Double bass",
+    "cards.double_bass_string.explanation": "The double bass is the orchestra's largest string instrument.",
+    "cards.flute_wind.title": "Flute",
+    "cards.flute_wind.explanation": "The flute belongs to the orchestra's woodwind family.",
+    "cards.oboe_wind.title": "Oboe",
+    "cards.oboe_wind.explanation": "The oboe is a double-reed woodwind instrument.",
+    "cards.clarinet_wind.title": "Clarinet",
+    "cards.clarinet_wind.explanation": "The clarinet is a single-reed woodwind instrument.",
+    "cards.bassoon_wind.title": "Bassoon",
+    "cards.bassoon_wind.explanation": "The bassoon is a double-reed woodwind instrument."
+  },
+  "editorial": [
+    {
+      "levelId": "painting_or_sculpture",
+      "claims": [
+        {
+          "claimRef": "cards.starry_night_painting.answer",
+          "sources": [
+            {
+              "title": "The Starry Night",
+              "publisherOrAuthor": "The Museum of Modern Art",
+              "urlOrCitation": "https://www.moma.org/collection/works/79802",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Museum collection record identifies the medium as oil on canvas; human review required."
+        },
+        {
+          "claimRef": "cards.guernica_painting.answer",
+          "sources": [
+            {
+              "title": "Guernica",
+              "publisherOrAuthor": "Museo Nacional Centro de Arte Reina Sofía",
+              "urlOrCitation": "https://www.museoreinasofia.es/en/collections/artwork/guernica/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Museum collection record identifies the technique as oil on canvas; human review required."
+        },
+        {
+          "claimRef": "cards.american_gothic_painting.answer",
+          "sources": [
+            {
+              "title": "American Gothic",
+              "publisherOrAuthor": "Art Institute of Chicago",
+              "urlOrCitation": "https://www.artic.edu/artworks/6565/american-gothic",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Museum collection record identifies the medium as oil on beaverboard; human review required."
+        },
+        {
+          "claimRef": "cards.persistence_of_memory_painting.answer",
+          "sources": [
+            {
+              "title": "The Persistence of Memory",
+              "publisherOrAuthor": "The Museum of Modern Art",
+              "urlOrCitation": "https://www.moma.org/collection/works/79018",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Museum collection record identifies the medium as oil on canvas; human review required."
+        },
+        {
+          "claimRef": "cards.david_sculpture.answer",
+          "sources": [
+            {
+              "title": "David",
+              "publisherOrAuthor": "Galleria dell'Accademia di Firenze",
+              "urlOrCitation": "https://www.galleriaaccademiafirenze.it/en/artworks/david-michelangelo/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Museum artwork record classifies David as sculpture and gives white marble as its technique; human review required."
+        },
+        {
+          "claimRef": "cards.thinker_sculpture.answer",
+          "sources": [
+            {
+              "title": "The Thinker",
+              "publisherOrAuthor": "Musée Rodin",
+              "urlOrCitation": "https://www.musee-rodin.fr/en/musee/collections/oeuvres/thinker",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Museum collection record describes the monumental bronze sculpture; human review required."
+        },
+        {
+          "claimRef": "cards.venus_de_milo_sculpture.answer",
+          "sources": [
+            {
+              "title": "Vénus de Milo",
+              "publisherOrAuthor": "Musée du Louvre",
+              "urlOrCitation": "https://collections.louvre.fr/en/ark:/53355/cl010277627",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Museum collection record identifies a marble statue and sculpture-in-the-round technique; human review required."
+        },
+        {
+          "claimRef": "cards.winged_victory_sculpture.answer",
+          "sources": [
+            {
+              "title": "Victoire de Samothrace",
+              "publisherOrAuthor": "Musée du Louvre",
+              "urlOrCitation": "https://collections.louvre.fr/en/ark:/53355/cl010252531",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Museum collection record identifies a marble statue and sculpture-in-the-round technique; human review required."
+        }
+      ]
+    },
+    {
+      "levelId": "string_or_wind_instrument",
+      "claims": [
+        {
+          "claimRef": "cards.violin_string.answer",
+          "sources": [
+            {
+              "title": "Violin",
+              "publisherOrAuthor": "Philharmonia Orchestra",
+              "urlOrCitation": "https://philharmonia.co.uk/resources/instruments/violin/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Orchestra instrument guide classifies the violin in its Strings section; human review required."
+        },
+        {
+          "claimRef": "cards.viola_string.answer",
+          "sources": [
+            {
+              "title": "Viola",
+              "publisherOrAuthor": "Philharmonia Orchestra",
+              "urlOrCitation": "https://philharmonia.co.uk/resources/instruments/viola/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Orchestra guide calls the viola the alto voice of the String family; human review required."
+        },
+        {
+          "claimRef": "cards.cello_string.answer",
+          "sources": [
+            {
+              "title": "Cello",
+              "publisherOrAuthor": "Philharmonia Orchestra",
+              "urlOrCitation": "https://philharmonia.co.uk/resources/instruments/cello/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Orchestra instrument guide classifies the cello in its Strings section; human review required."
+        },
+        {
+          "claimRef": "cards.double_bass_string.answer",
+          "sources": [
+            {
+              "title": "Double Bass",
+              "publisherOrAuthor": "Philharmonia Orchestra",
+              "urlOrCitation": "https://philharmonia.co.uk/resources/instruments/double-bass/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Orchestra guide calls the double bass its largest string instrument; human review required."
+        },
+        {
+          "claimRef": "cards.flute_wind.answer",
+          "sources": [
+            {
+              "title": "Flute",
+              "publisherOrAuthor": "Philharmonia Orchestra",
+              "urlOrCitation": "https://philharmonia.co.uk/resources/instruments/flute/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Orchestra instrument guide classifies the flute in its Woodwind section; human review required."
+        },
+        {
+          "claimRef": "cards.oboe_wind.answer",
+          "sources": [
+            {
+              "title": "Oboe",
+              "publisherOrAuthor": "Philharmonia Orchestra",
+              "urlOrCitation": "https://philharmonia.co.uk/resources/instruments/oboe/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Orchestra guide classifies the oboe as a double-reed woodwind; human review required."
+        },
+        {
+          "claimRef": "cards.clarinet_wind.answer",
+          "sources": [
+            {
+              "title": "Clarinet",
+              "publisherOrAuthor": "Philharmonia Orchestra",
+              "urlOrCitation": "https://philharmonia.co.uk/resources/instruments/clarinet/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Orchestra guide classifies the clarinet as a single-reed woodwind; human review required."
+        },
+        {
+          "claimRef": "cards.bassoon_wind.answer",
+          "sources": [
+            {
+              "title": "Bassoon",
+              "publisherOrAuthor": "Philharmonia Orchestra",
+              "urlOrCitation": "https://philharmonia.co.uk/resources/instruments/bassoon/",
+              "accessedAt": "2026-07-21"
+            }
+          ],
+          "review": {
+            "author": "OpenAI Codex",
+            "factChecker": null,
+            "approver": null,
+            "status": "pending",
+            "approvedAt": null
+          },
+          "notes": "Orchestra guide classifies the bassoon as a double-reed woodwind; human review required."
+        }
+      ]
+    }
+  ]
+}
