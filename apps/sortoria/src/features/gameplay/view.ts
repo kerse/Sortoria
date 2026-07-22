@@ -121,6 +121,7 @@ export function createGameplayView(
 
   const renderer = createTableRenderer(document, tableMount);
   let previousStatus: GameplayModel["status"] | undefined;
+  let dragActive = false;
   const render = (model: GameplayModel): void => {
     const accessibleMoveEnabled = options.accessibleMove?.enabled(model) ?? false;
     renderer.update({
@@ -134,7 +135,7 @@ export function createGameplayView(
       },
       localize,
     });
-    check.disabled = !model.canCheck;
+    check.disabled = dragActive || !model.canCheck;
     status.textContent =
       model.status === "completed"
         ? copy.completedStatus
@@ -171,6 +172,10 @@ export function createGameplayView(
     root: tableMount,
     profile: options.dragProfile,
     canStart: () => controller.model().status !== "completed",
+    onActiveChange: (active) => {
+      dragActive = active;
+      check.disabled = dragActive || !controller.model().canCheck;
+    },
     feedback: {
       notify(event) {
         if (event.type === "drag_started") options.feedback?.notify({ type: "card_lifted" });
@@ -187,7 +192,7 @@ export function createGameplayView(
     ? bindDragToLifecycle(drag, options.lifecycle)
     : undefined;
   const onCheck = (): void => {
-    if (!controller.check()) return;
+    if (dragActive || !controller.check()) return;
     if (controller.model().status === "needs_correction") {
       options.feedback?.notify({ type: "check_incorrect" });
       tableMount.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();

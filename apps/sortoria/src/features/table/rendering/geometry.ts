@@ -13,6 +13,12 @@ export type LogicalPlacementProperties = Readonly<{
   zIndex: string;
 }>;
 export type LogicalPoint = Readonly<{ x: number; y: number }>;
+export type SurfacePlacementArea = Readonly<{
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}>;
 
 const LOGICAL_RANGE = 10_000;
 
@@ -106,4 +112,39 @@ export function resolveCssLength(element: HTMLElement, property: string): number
     return Number.isFinite(fontSize) ? numeric * fontSize : 0;
   }
   return numeric;
+}
+
+export function resolveSurfacePlacementArea(
+  surface: HTMLElement,
+  card: Size,
+): SurfacePlacementArea {
+  const width = finiteNonNegative(surface.clientWidth, "surface width");
+  const height = finiteNonNegative(surface.clientHeight, "surface height");
+  const cardWidth = finiteNonNegative(card.width, "card width");
+  const cardHeight = finiteNonNegative(card.height, "card height");
+  const tray = surface.closest(".table-container--tray") !== null;
+  if (tray) {
+    const configured = Number.parseFloat(
+      surface.ownerDocument.defaultView
+        ?.getComputedStyle(surface)
+        .getPropertyValue("--table-card-edge-overflow-ratio") ?? "",
+    );
+    const overflowRatio = clamp(Number.isFinite(configured) ? configured : 0.25, 0, 0.49);
+    const inlineOverflow = cardWidth * overflowRatio;
+    const bottomOverflow = cardHeight * overflowRatio;
+    const topInset = Math.max(0, resolveCssLength(surface, "--table-tray-card-top-inset"));
+    return {
+      left: -inlineOverflow,
+      top: topInset,
+      width: width + 2 * inlineOverflow,
+      height: Math.max(0, height + bottomOverflow - topInset),
+    };
+  }
+  const inset = Math.max(0, resolveCssLength(surface, "--table-field-card-inset"));
+  return {
+    left: inset,
+    top: inset,
+    width: Math.max(0, width - 2 * inset),
+    height: Math.max(0, height - 2 * inset),
+  };
 }

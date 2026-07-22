@@ -1,5 +1,6 @@
 .table-card[data-dragging="true"] {
   opacity: 0;
+  pointer-events: none;
 }
 
 .table-card[data-drag-handoff="true"] {

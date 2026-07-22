@@ -2,6 +2,11 @@ import type { DragInteractionProfile, DragPointerType } from "./types.js";
 
 export type PointerSample = Readonly<{ x: number; y: number; time: number }>;
 export type Velocity = Readonly<{ x: number; y: number; speed: number }>;
+export type AngularImpulse = Readonly<{
+  deltaDegrees: number;
+  initialVelocityDegreesPerMs: number;
+  dampingPerMs: number;
+}>;
 
 export function dragPointerType(pointerType: string): DragPointerType {
   if (pointerType === "touch" || pointerType === "pen") return pointerType;
@@ -131,5 +136,49 @@ export function projectSurfaceSlide(
     durationMs,
     initialSpeed: speed,
     deceleration,
+  };
+}
+
+export function projectAngularImpulse(
+  velocity: Velocity,
+  grabOffset: Readonly<{ x: number; y: number }>,
+  card: Readonly<{ width: number; height: number }>,
+  profile: DragInteractionProfile,
+  randomUnit: number,
+): AngularImpulse {
+  const stopped = { deltaDegrees: 0, initialVelocityDegreesPerMs: 0, dampingPerMs: 0 };
+  if (!profile.inertia.enabled || velocity.speed < profile.inertia.minimumReleaseVelocity)
+    return stopped;
+  const speedRange = Math.max(
+    0.001,
+    profile.inertia.maximumReleaseVelocity - profile.inertia.minimumReleaseVelocity,
+  );
+  const speedRatio = Math.sqrt(
+    Math.min(
+      1,
+      Math.max(0, (velocity.speed - profile.inertia.minimumReleaseVelocity) / speedRange),
+    ),
+  );
+  const directionX = velocity.x / Math.max(velocity.speed, 0.001);
+  const directionY = velocity.y / Math.max(velocity.speed, 0.001);
+  const normalizedX = grabOffset.x / Math.max(card.width / 2, 1);
+  const normalizedY = grabOffset.y / Math.max(card.height / 2, 1);
+  const torque = normalizedX * directionY - normalizedY * directionX;
+  const noise = (Math.min(1, Math.max(0, randomUnit)) * 2 - 1) * 0.35;
+  const directionSignal = torque + noise;
+  const direction = directionSignal < 0 ? -1 : 1;
+  const maximumDelta =
+    profile.material.placementRotationJitterDegrees +
+    (profile.material.throwRotationJitterDegrees -
+      profile.material.placementRotationJitterDegrees) *
+      speedRatio;
+  const leverage = Math.min(1, Math.abs(torque));
+  const magnitude = maximumDelta * (0.55 + 0.45 * leverage);
+  const deltaDegrees = direction * Math.min(8, Math.max(0, magnitude));
+  const dampingPerMs = 0.006;
+  return {
+    deltaDegrees,
+    initialVelocityDegreesPerMs: deltaDegrees * dampingPerMs,
+    dampingPerMs,
   };
 }

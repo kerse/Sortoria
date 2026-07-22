@@ -6,7 +6,10 @@
 }
 
 .tabletop {
-  --table-card-safe-inset: 1.5rem;
+  --table-heading-inset: 0.5rem;
+  --table-field-card-inset: 0.75rem;
+  --table-tray-card-top-inset: 0.875rem;
+  --table-card-edge-overflow-ratio: 0.25;
   --table-card-width: clamp(6rem, 28vw, 12rem);
   --table-card-height: 8rem;
   display: grid;
@@ -60,10 +63,10 @@
 
 .table-container__heading {
   position: absolute;
-  top: var(--table-card-safe-inset);
-  left: var(--table-card-safe-inset);
+  top: var(--table-heading-inset);
+  left: var(--table-heading-inset);
   z-index: 0;
-  max-width: calc(100% - 2 * var(--table-card-safe-inset));
+  max-width: calc(100% - 2 * var(--table-heading-inset));
   margin: 0;
   overflow: hidden;
   color: color-mix(in srgb, var(--color-text) 58%, transparent);
@@ -81,7 +84,6 @@
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
-  box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
 .table-card {
@@ -89,23 +91,23 @@
   --shape-card-height: var(--table-card-height);
   --effective-card-width: min(
     var(--shape-card-width),
-    calc(100% - 2 * var(--table-card-safe-inset))
+    calc(100% - 2 * var(--table-field-card-inset))
   );
   --effective-card-height: min(
     var(--shape-card-height),
-    calc(100% - 2 * var(--table-card-safe-inset))
+    calc(100% - 2 * var(--table-field-card-inset))
   );
   position: absolute;
   left: calc(
-    var(--table-card-safe-inset) +
+    var(--table-field-card-inset) +
     var(--logical-x) *
-    (100% - 2 * var(--table-card-safe-inset) - var(--effective-card-width)) /
+    (100% - 2 * var(--table-field-card-inset) - var(--effective-card-width)) /
     10000
   );
   top: calc(
-    var(--table-card-safe-inset) +
+    var(--table-field-card-inset) +
     var(--logical-y) *
-    (100% - 2 * var(--table-card-safe-inset) - var(--effective-card-height)) /
+    (100% - 2 * var(--table-field-card-inset) - var(--effective-card-height)) /
     10000
   );
   box-sizing: border-box;
@@ -128,6 +130,11 @@
   transition-property: var(--motion-transform), box-shadow;
   touch-action: none;
   contain: layout paint style;
+}
+
+.table-container--tray .table-card {
+  --effective-card-width: min(var(--shape-card-width), 100%);
+  --effective-card-height: min(var(--shape-card-height), 100%);
 }
 
 .table-card[data-shape="circle"] {

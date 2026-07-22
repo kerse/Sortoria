@@ -56,7 +56,7 @@ export const BASELINE_DRAG_INTERACTION_PROFILE: DragInteractionProfile = Object.
   material: Object.freeze({
     liftScale: 0.055,
     placementRotationJitterDegrees: 0.6,
-    throwRotationJitterDegrees: 2.4,
+    throwRotationJitterDegrees: 5.5,
     surfaceVelocityTransfer: 1,
     surfaceFriction: 0.0035,
     maximumSlideDistance: 280,
@@ -92,6 +92,7 @@ export type DragControllerOptions = Readonly<{
   autoScrollEdge?: number | undefined;
   autoScrollStep?: number | undefined;
   feedback?: DragFeedbackPort | undefined;
+  onActiveChange?(active: boolean): void;
   canStart?(cardId: string): boolean;
   onDrop(intent: DropIntent, context: DropContext): boolean | Promise<boolean>;
 }>;

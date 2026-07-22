@@ -3,6 +3,7 @@ import {
   activationDistance,
   BASELINE_DRAG_INTERACTION_PROFILE,
   estimateReleaseVelocity,
+  projectAngularImpulse,
   projectFlight,
   projectSurfaceSlide,
 } from "../src/features/table/input/index.js";
@@ -81,5 +82,37 @@ describe("card interaction physics", () => {
     });
     expect(distances).toEqual([...distances].sort((left, right) => left - right));
     expect(distances.at(-1)).toBeGreaterThan((distances[0] ?? 0) * 4);
+  });
+
+  it("derives a bounded angular impulse from speed, direction, and grab offset", () => {
+    const profile = BASELINE_DRAG_INTERACTION_PROFILE;
+    const careful = projectAngularImpulse(
+      { x: 0.3, y: 0, speed: 0.3 },
+      { x: 0, y: -30 },
+      { width: 120, height: 80 },
+      profile,
+      0.5,
+    );
+    const fastTopGrab = projectAngularImpulse(
+      { x: 5, y: 0, speed: 5 },
+      { x: 0, y: -30 },
+      { width: 120, height: 80 },
+      profile,
+      0.5,
+    );
+    const fastBottomGrab = projectAngularImpulse(
+      { x: 5, y: 0, speed: 5 },
+      { x: 0, y: 30 },
+      { width: 120, height: 80 },
+      profile,
+      0.5,
+    );
+    expect(Math.abs(fastTopGrab.deltaDegrees)).toBeGreaterThan(Math.abs(careful.deltaDegrees));
+    expect(fastTopGrab.deltaDegrees).toBeGreaterThan(0);
+    expect(fastBottomGrab.deltaDegrees).toBeLessThan(0);
+    expect(Math.abs(fastTopGrab.deltaDegrees)).toBeGreaterThanOrEqual(4);
+    expect(Math.abs(fastTopGrab.deltaDegrees)).toBeLessThanOrEqual(8);
+    expect(fastTopGrab.initialVelocityDegreesPerMs).not.toBe(0);
+    expect(fastTopGrab.dampingPerMs).toBeGreaterThan(0);
   });
 });

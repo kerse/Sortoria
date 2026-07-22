@@ -31,7 +31,7 @@ async function dragCard(
 
 async function dispatchTouchPointer(
   page: Page,
-  type: "pointerdown" | "pointermove" | "pointerup",
+  type: "pointerdown" | "pointermove" | "pointerup" | "pointercancel",
   x: number,
   y: number,
   pointerId: number,
@@ -45,7 +45,7 @@ async function dispatchTouchPointer(
           bubbles: true,
           cancelable: true,
           button: type === "pointerdown" ? 0 : -1,
-          buttons: type === "pointerup" ? 0 : 1,
+          buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1,
           clientX: x,
           clientY: y,
           isPrimary: true,
@@ -56,6 +56,35 @@ async function dispatchTouchPointer(
     },
     { type, x, y, pointerId },
   );
+}
+
+async function flickCardByTouch(page: Page, cardId: string, pointerId: number): Promise<void> {
+  const bounds = await page.locator(`[data-card-id="${cardId}"]`).boundingBox();
+  if (!bounds) throw new Error(`Missing rapid throw card: ${cardId}`);
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  const viewportWidth = await page.evaluate(() => window.innerWidth);
+  const direction = x > viewportWidth / 2 ? -1 : 1;
+  await dispatchTouchPointer(page, "pointerdown", x, y, pointerId);
+  await dispatchTouchPointer(page, "pointermove", x + direction * 18, y, pointerId);
+  await dispatchTouchPointer(page, "pointermove", x + direction * 64, y, pointerId);
+  await dispatchTouchPointer(page, "pointerup", x + direction * 64, y, pointerId);
+}
+
+async function visibleFixtureCardIds(page: Page, count: number): Promise<string[]> {
+  const ids = await page.locator('[data-card-id^="fixture_card_"]').evaluateAll((cards) =>
+    cards.flatMap((card) => {
+      const bounds = card.getBoundingClientRect();
+      const top = document
+        .elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+        ?.closest<HTMLElement>("[data-card-id]");
+      return top?.dataset.cardId === (card as HTMLElement).dataset.cardId
+        ? [(card as HTMLElement).dataset.cardId ?? ""]
+        : [];
+    }),
+  );
+  if (ids.length < count) throw new Error(`Only ${ids.length} visible fixture cards`);
+  return ids.slice(-count);
 }
 
 async function flickFixtureCard(page: Page): Promise<number> {
@@ -402,10 +431,26 @@ test("production tabletop renderer remains reachable across responsive max-font 
         const cards = Array.from(tabletop.querySelectorAll<HTMLElement>("[data-card-id]"));
         return {
           documentOverflow: document.documentElement.scrollWidth - window.innerWidth,
-          bounded: cards.filter((card) => {
+          reachable: cards.filter((card) => {
             const container = card.parentElement?.getBoundingClientRect();
             const bounds = card.getBoundingClientRect();
             if (!container) return false;
+            const tray = card.closest(".table-container--tray") !== null;
+            if (tray) {
+              const visibleWidth = Math.max(
+                0,
+                Math.min(bounds.right, container.right) - Math.max(bounds.left, container.left),
+              );
+              const visibleHeight = Math.max(
+                0,
+                Math.min(bounds.bottom, container.bottom) - Math.max(bounds.top, container.top),
+              );
+              return (
+                bounds.top >= container.top - 0.5 &&
+                visibleWidth >= bounds.width * 0.7 &&
+                visibleHeight >= bounds.height * 0.7
+              );
+            }
             return (
               bounds.left >= container.left - 0.5 &&
               bounds.right <= container.right + 0.5 &&
@@ -415,7 +460,7 @@ test("production tabletop renderer remains reachable across responsive max-font 
           }).length,
         };
       });
-    await expect.poll(async () => (await readGeometry()).bounded).toBe(18);
+    await expect.poll(async () => (await readGeometry()).reachable).toBe(18);
     const geometry = await readGeometry();
     expect(geometry.documentOverflow).toBeLessThanOrEqual(0);
   }
@@ -526,6 +571,108 @@ test("off-center grabs hand off without a positional jump", async ({ page }) => 
   expect(Math.abs(finalCardBounds.height - finalLayerBounds.height)).toBeLessThan(0.75);
 });
 
+test("two and three rapid throws keep independent motion layers and commit every card", async ({
+  page,
+}) => {
+  await page.goto("/renderer.html?landingHold=80&correctionDuration=80");
+  const cardIds = await visibleFixtureCardIds(page, 3);
+  for (const [index, cardId] of cardIds.entries()) {
+    await flickCardByTouch(page, cardId, 200 + index);
+    await expect(page.locator("[data-drag-layer-for]")).toHaveCount(index + 1);
+  }
+
+  const layers = page.locator("[data-drag-layer-for]");
+  expect(
+    await layers.evaluateAll((items) => items.map((item) => item.dataset.dragLayerFor)),
+  ).toEqual(cardIds);
+  const layerZ = await layers.evaluateAll((items) =>
+    items.map((item) => Number(getComputedStyle(item).zIndex)),
+  );
+  expect(layerZ).toEqual([...layerZ].sort((left, right) => left - right));
+
+  await expect(layers).toHaveCount(0);
+  await expect(page.locator("[data-card-id][data-dragging]")).toHaveCount(0);
+  const drops = await page.evaluate(() => window.rendererFixture.drops);
+  expect(drops.map(({ cardId }) => cardId)).toEqual(cardIds);
+  expect(new Set(drops.map(({ cardId }) => cardId)).size).toBe(3);
+});
+
+test("cancelling a new gesture does not cancel an older card in flight", async ({ page }) => {
+  await page.goto("/renderer.html?landingHold=80&correctionDuration=80");
+  const [firstCardId, secondCardId] = await visibleFixtureCardIds(page, 2);
+  if (!firstCardId || !secondCardId) throw new Error("Missing independent motion fixtures");
+  await flickCardByTouch(page, firstCardId, 310);
+  await expect(page.locator(`[data-drag-layer-for="${firstCardId}"]`)).toHaveCount(1);
+
+  const second = await page.locator(`[data-card-id="${secondCardId}"]`).boundingBox();
+  if (!second) throw new Error("Missing independently cancelled card");
+  const x = second.x + second.width / 2;
+  const y = second.y + second.height / 2;
+  await dispatchTouchPointer(page, "pointerdown", x, y, 311);
+  await dispatchTouchPointer(page, "pointermove", x + 24, y, 311);
+  await expect(page.locator(`[data-drag-layer-for="${secondCardId}"]`)).toHaveCount(1);
+  await dispatchTouchPointer(page, "pointercancel", x + 24, y, 311);
+
+  await expect(page.locator(`[data-drag-layer-for="${secondCardId}"]`)).toHaveCount(0);
+  await expect(page.locator(`[data-drag-layer-for="${firstCardId}"]`)).toHaveCount(1);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  expect(
+    (await page.evaluate(() => window.rendererFixture.drops)).map(({ cardId }) => cardId),
+  ).toEqual([firstCardId]);
+  await expect(page.locator("[data-card-id][data-dragging]")).toHaveCount(0);
+});
+
+test("table projection uses side and bottom edges while keeping its top strict", async ({
+  page,
+}) => {
+  await page.goto("/renderer.html?inertia=0&landingHold=0&correctionDuration=0");
+  const table = await page.locator('[data-cards-for="table"]').boundingBox();
+  const topLeft = await page.locator('[data-card-id="fixture_card_4"]').boundingBox();
+  const bottomRight = await page.locator('[data-card-id="fixture_card_9"]').boundingBox();
+  if (!table || !topLeft || !bottomRight) throw new Error("Missing table edge fixtures");
+
+  const edgeOffsets = await page.locator('[data-cards-for="table"]').evaluate((surface) => {
+    const left = surface.querySelector<HTMLElement>('[data-card-id="fixture_card_4"]');
+    const right = surface.querySelector<HTMLElement>('[data-card-id="fixture_card_9"]');
+    if (!left || !right) throw new Error("Missing projected edge cards");
+    return {
+      left: left.offsetLeft,
+      leftWidth: left.offsetWidth,
+      right: right.offsetLeft + right.offsetWidth,
+      rightWidth: right.offsetWidth,
+      bottom: right.offsetTop + right.offsetHeight,
+      bottomHeight: right.offsetHeight,
+      surfaceWidth: (surface as HTMLElement).clientWidth,
+      surfaceHeight: (surface as HTMLElement).clientHeight,
+    };
+  });
+  expect(edgeOffsets.left).toBeCloseTo(-edgeOffsets.leftWidth * 0.25, 0);
+  expect(edgeOffsets.right).toBeCloseTo(
+    edgeOffsets.surfaceWidth + edgeOffsets.rightWidth * 0.25,
+    0,
+  );
+  expect(edgeOffsets.bottom).toBeCloseTo(
+    edgeOffsets.surfaceHeight + edgeOffsets.bottomHeight * 0.25,
+    0,
+  );
+  expect(topLeft.y).toBeGreaterThanOrEqual(table.y - 0.5);
+  expect(topLeft.x + topLeft.width - table.x).toBeGreaterThanOrEqual(topLeft.width * 0.7);
+  expect(
+    await page
+      .locator('[data-cards-for="table"]')
+      .evaluate((surface) => getComputedStyle(surface).boxShadow),
+  ).toBe("none");
+
+  await dragCard(page, '[data-card-id="fixture_card_12"]', '[data-cards-for="food"]');
+  const field = await page.locator('[data-cards-for="food"]').boundingBox();
+  const placed = await page.locator('[data-card-id="fixture_card_12"]').boundingBox();
+  if (!field || !placed) throw new Error("Missing strict field placement");
+  expect(placed.x).toBeGreaterThanOrEqual(field.x - 0.5);
+  expect(placed.y).toBeGreaterThanOrEqual(field.y - 0.5);
+  expect(placed.x + placed.width).toBeLessThanOrEqual(field.x + field.width + 0.5);
+  expect(placed.y + placed.height).toBeLessThanOrEqual(field.y + field.height + 0.5);
+});
+
 test("inertia settles beyond release while reduced motion commits directly", async ({ page }) => {
   await page.goto("/renderer.html");
   await page.evaluate(() => {
@@ -576,7 +723,7 @@ test("inertia settles beyond release while reduced motion commits directly", asy
       (layer as HTMLElement).style.getPropertyValue("--drag-rotation"),
     ),
   );
-  await page.waitForTimeout(100);
+  await page.waitForTimeout(40);
   const lowerHeight = Number(
     await movingLayer.evaluate((layer) =>
       (layer as HTMLElement).style.getPropertyValue("--drag-height"),
@@ -1118,7 +1265,11 @@ test("gameplay check, correction, completion and replay preserve the best result
   await expect(page.getByTestId("gameplay-explanations").locator("li")).toHaveCount(0);
 
   await dragCard(page, '[data-card-id="apple"]', '[data-cards-for="not_food"]');
-  await dragCard(page, '[data-card-id="stone"]', '[data-cards-for="not_food"]');
+  await dragCard(page, '[data-card-id="stone"]', '[data-cards-for="not_food"]', "center", false);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
+  await expect(check).toBeDisabled();
+  await expect(page.getByTestId("gameplay-result")).toBeHidden();
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
   await expect(check).toBeEnabled();
   await expect(status).toHaveText("Ready to check.");
   const appleBeforeCheck = await page.locator('[data-card-id="apple"]').evaluate((card) => ({

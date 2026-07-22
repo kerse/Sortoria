@@ -7,8 +7,10 @@ export {
   dragPointerType,
   estimateReleaseVelocity,
   projectFlight,
+  projectAngularImpulse,
   projectSurfaceSlide,
   type PointerSample,
+  type AngularImpulse,
   type Velocity,
 } from "./physics.js";
 export type {

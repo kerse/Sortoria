@@ -1,7 +1,8 @@
-import { resolveCssLength, unprojectPlacement } from "../rendering/geometry.js";
+import { resolveSurfacePlacementArea, unprojectPlacement } from "../rendering/geometry.js";
 import {
   activationDistance,
   estimateReleaseVelocity,
+  projectAngularImpulse,
   projectFlight,
   projectSurfaceSlide,
   type FlightProjection,
@@ -42,12 +43,15 @@ type ActiveDrag = {
   renderedHeight: number;
   renderedRotation: number;
   renderedScale: number;
+  motionSequence: number;
   dragging: boolean;
   samples: PointerSample[];
   layer?: HTMLElement | undefined;
   targetId?: string | null | undefined;
   notifiedTargetId?: string | undefined;
   abortController?: AbortController | undefined;
+  commitPredecessor?: Promise<void> | undefined;
+  releaseCommit?: (() => void) | undefined;
   followFrame?: number | undefined;
   baseRotation: number;
   settledRotation?: number | undefined;
@@ -134,16 +138,16 @@ function resolveRestingTarget(
 
 function dropIntent(active: ActiveDrag, target: DropTarget): DropIntent {
   const bounds = target.surface.getBoundingClientRect();
-  const safeInset = Math.max(0, resolveCssLength(target.surface, "--table-card-safe-inset"));
+  const area = resolveSurfacePlacementArea(target.surface, {
+    width: active.cardWidth,
+    height: active.cardHeight,
+  });
   const left = active.layerLeft + active.currentX - active.startX;
   const top = active.layerTop + active.currentY - active.startY;
   const logical = unprojectPlacement(
-    left - bounds.left - safeInset,
-    top - bounds.top - safeInset,
-    {
-      width: Math.max(0, bounds.width - 2 * safeInset),
-      height: Math.max(0, bounds.height - 2 * safeInset),
-    },
+    left - bounds.left - area.left,
+    top - bounds.top - area.top,
+    area,
     { width: active.cardWidth, height: active.cardHeight },
   );
   return {
@@ -167,6 +171,7 @@ function createLayer(document: Document, active: ActiveDrag): HTMLElement {
   layer.style.top = `${active.layerTop}px`;
   layer.style.width = `${active.cardWidth}px`;
   layer.style.height = `${active.cardHeight}px`;
+  layer.style.zIndex = `calc(var(--layer-lifted-card) + ${active.motionSequence})`;
   document.body.append(layer);
   return layer;
 }
@@ -211,14 +216,11 @@ function readRotation(card: HTMLElement): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function randomRotationDelta(cardId: string, sequence: number, range: number): number {
+function randomRotationUnit(cardId: string, sequence: number): number {
   let hash = sequence | 0;
   for (let index = 0; index < cardId.length; index += 1)
     hash = Math.imul(hash ^ (cardId.charCodeAt(index) || 0), 16777619);
-  const unit = ((hash >>> 0) % 10001) / 10000;
-  const direction = unit < 0.5 ? -1 : 1;
-  const magnitude = Math.max(0.8, range * (0.55 + 0.45 * Math.abs(unit * 2 - 1)));
-  return direction * magnitude;
+  return ((hash >>> 0) % 10001) / 10000;
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
@@ -231,17 +233,20 @@ function clampPointerToTarget(
   point: Readonly<{ x: number; y: number }>,
 ): Readonly<{ x: number; y: number }> {
   const bounds = target.surface.getBoundingClientRect();
-  const inset = Math.max(0, resolveCssLength(target.surface, "--table-card-safe-inset"));
+  const area = resolveSurfacePlacementArea(target.surface, {
+    width: active.cardWidth,
+    height: active.cardHeight,
+  });
   return {
     x: clamp(
       point.x,
-      active.startX + bounds.left + inset - active.layerLeft,
-      active.startX + bounds.right - inset - active.cardWidth - active.layerLeft,
+      active.startX + bounds.left + area.left - active.layerLeft,
+      active.startX + bounds.left + area.left + area.width - active.cardWidth - active.layerLeft,
     ),
     y: clamp(
       point.y,
-      active.startY + bounds.top + inset - active.layerTop,
-      active.startY + bounds.bottom - inset - active.cardHeight - active.layerTop,
+      active.startY + bounds.top + area.top - active.layerTop,
+      active.startY + bounds.top + area.top + area.height - active.cardHeight - active.layerTop,
     ),
   };
 }
@@ -258,14 +263,18 @@ class PointerDragController implements DragController {
     legacyThreshold?: number | undefined;
     feedback?: DragControllerOptions["feedback"];
     canStart?: DragControllerOptions["canStart"];
+    onActiveChange?: DragControllerOptions["onActiveChange"];
   }>;
   #active: ActiveDrag | null = null;
   #disposed = false;
-  #finishing: ActiveDrag | null = null;
+  readonly #finishing = new Map<string, ActiveDrag>();
   #lastFeedbackAt = Number.NEGATIVE_INFINITY;
   #scrollFrame = 0;
   #dropSequence = 0;
-  #suppressClick: Readonly<{ cardId: string; until: number }> | null = null;
+  #motionSequence = 0;
+  #commitTail: Promise<void> = Promise.resolve();
+  #reportedActive = false;
+  readonly #suppressedClicks = new Map<string, number>();
 
   constructor(options: DragControllerOptions) {
     this.#options = {
@@ -298,7 +307,18 @@ class PointerDragController implements DragController {
   }
 
   get active(): boolean {
-    return this.#active !== null || this.#finishing !== null;
+    return this.#active !== null || this.#finishing.size > 0;
+  }
+
+  #reportActivity(): void {
+    const active = this.active;
+    if (active === this.#reportedActive) return;
+    this.#reportedActive = active;
+    try {
+      this.#options.onActiveChange?.(active);
+    } catch {
+      // Optional UI synchronization must not break pointer or motion cleanup.
+    }
   }
 
   #profile(): DragInteractionProfile {
@@ -362,7 +382,7 @@ class PointerDragController implements DragController {
   readonly #onPointerDown = (event: PointerEvent): void => {
     if (
       this.#disposed ||
-      this.active ||
+      this.#active !== null ||
       !event.isPrimary ||
       (event.button !== 0 && event.button !== -1)
     )
@@ -370,6 +390,7 @@ class PointerDragController implements DragController {
     const card = this.#cardAtPointer(event);
     const cardId = card?.dataset.cardId;
     if (!card || !cardId || !this.#options.root.contains(card)) return;
+    if (this.#finishing.has(cardId)) return;
     if (this.#options.canStart && !this.#options.canStart(cardId)) return;
     const origin = card.getBoundingClientRect();
     const cardWidth = card.offsetWidth || origin.width;
@@ -395,12 +416,14 @@ class PointerDragController implements DragController {
       renderedHeight: 0,
       renderedRotation: 0,
       renderedScale: 1,
+      motionSequence: ++this.#motionSequence,
       dragging: false,
       samples: [],
       baseRotation,
     };
     this.#recordEvent(active, event);
     this.#active = active;
+    this.#reportActivity();
     try {
       card.setPointerCapture(event.pointerId);
     } catch {
@@ -413,7 +436,7 @@ class PointerDragController implements DragController {
     active.layer = createLayer(this.#options.document, active);
     active.card.dataset.dragging = "true";
     active.card.setAttribute("aria-grabbed", "true");
-    this.#suppressClick = { cardId: active.cardId, until: performance.now() + 700 };
+    this.#suppressedClicks.set(active.cardId, performance.now() + 700);
     this.#notify({ type: "drag_started", cardId: active.cardId }, true);
     this.#setLayerPose(active, active.currentX, active.currentY, 1, active.baseRotation, "held");
   }
@@ -543,7 +566,6 @@ class PointerDragController implements DragController {
   }
 
   #cleanup(active: ActiveDrag, committed = false): void {
-    this.#stopAutoScroll();
     const view = this.#options.document.defaultView;
     if (active.followFrame && view) view.cancelAnimationFrame(active.followFrame);
     active.followFrame = undefined;
@@ -640,6 +662,7 @@ class PointerDragController implements DragController {
     slide: SurfaceSlideProjection,
     flightDurationMs: number,
     finalRotation: number,
+    angularDampingPerMs: number,
     signal: AbortSignal,
   ): Promise<void> {
     const view = this.#options.document.defaultView;
@@ -692,7 +715,11 @@ class PointerDragController implements DragController {
         if (flightDurationMs > 0 && elapsed < flightDurationMs) {
           const raw = elapsed / flightDurationMs;
           const positionProgress = flightEase(raw);
-          const rotationProgress = raw * raw * (3 - 2 * raw);
+          const rotationProgress =
+            angularDampingPerMs > 0
+              ? (1 - Math.exp(-angularDampingPerMs * elapsed)) /
+                (1 - Math.exp(-angularDampingPerMs * flightDurationMs))
+              : raw;
           this.#setLayerPose(
             active,
             start.x + (flight.x - start.x) * positionProgress,
@@ -769,21 +796,23 @@ class PointerDragController implements DragController {
         }
       : projectFlight(releasePoint, velocity, profile.inertia);
     this.#dropSequence += 1;
-    const speedRange = Math.max(
-      0.001,
-      profile.inertia.maximumReleaseVelocity - profile.inertia.minimumReleaseVelocity,
-    );
-    const speedRatio = profile.inertia.enabled
-      ? Math.sqrt(
-          clamp((velocity.speed - profile.inertia.minimumReleaseVelocity) / speedRange, 0, 1),
-        )
-      : 0;
-    const rotationRange =
-      profile.material.placementRotationJitterDegrees +
-      (profile.material.throwRotationJitterDegrees -
-        profile.material.placementRotationJitterDegrees) *
-        speedRatio;
-    const rotationDelta = randomRotationDelta(active.cardId, this.#dropSequence, rotationRange);
+    const randomUnit = randomRotationUnit(active.cardId, this.#dropSequence);
+    const angular = reduced
+      ? { deltaDegrees: 0, initialVelocityDegreesPerMs: 0, dampingPerMs: 0 }
+      : projectAngularImpulse(
+          velocity,
+          {
+            x: active.startX - (active.layerLeft + active.cardWidth / 2),
+            y: active.startY - (active.layerTop + active.cardHeight / 2),
+          },
+          { width: active.cardWidth, height: active.cardHeight },
+          profile,
+          randomUnit,
+        );
+    const rotationDelta =
+      angular.deltaDegrees !== 0
+        ? angular.deltaDegrees
+        : profile.material.placementRotationJitterDegrees * (randomUnit * 2 - 1);
     let rotationCandidate = active.baseRotation + rotationDelta;
     if (
       rotationCandidate > MAX_RESTING_ROTATION_DEGREES ||
@@ -803,7 +832,15 @@ class PointerDragController implements DragController {
     const slide = reduced
       ? { ...projected, distance: 0, durationMs: 0, initialSpeed: 0, deceleration: 0 }
       : projectSurfaceSlide(projected, projected.endVelocity, profile.material);
-    await this.#animateRelease(active, projected, slide, flightDuration, finalRotation, signal);
+    await this.#animateRelease(
+      active,
+      projected,
+      slide,
+      flightDuration,
+      finalRotation,
+      angular.dampingPerMs,
+      signal,
+    );
     if (signal.aborted) return null;
     const restingPoint = slide.distance >= 0.5 ? slide : projected;
     active.currentX = restingPoint.x;
@@ -845,34 +882,54 @@ class PointerDragController implements DragController {
   }
 
   async #finish(active: ActiveDrag): Promise<void> {
-    this.#finishing = active;
+    this.#finishing.set(active.cardId, active);
+    this.#reportActivity();
     active.abortController = new AbortController();
     const { signal } = active.abortController;
-    const target = await this.#settleDrop(active, signal);
-    if (this.#finishing !== active || signal.aborted) return;
+    const predecessor = this.#commitTail;
+    active.commitPredecessor = predecessor;
+    const completion = new Promise<void>((resolve) => {
+      active.releaseCommit = resolve;
+    });
+    this.#commitTail = predecessor.then(() => completion);
+    let target: DropTarget | null = null;
     let accepted = false;
-    if (target) {
-      try {
-        accepted = await this.#options.onDrop(dropIntent(active, target), { signal });
-      } catch {
-        accepted = false;
+    try {
+      target = await this.#settleDrop(active, signal);
+      if (this.#finishing.get(active.cardId) !== active || signal.aborted) return;
+      if (target) {
+        try {
+          accepted = await this.#commitDrop(active, target, signal);
+        } catch {
+          accepted = false;
+        }
+      }
+      if (this.#finishing.get(active.cardId) !== active || signal.aborted) return;
+      if (accepted && target)
+        this.#notify(
+          { type: "drop_committed", cardId: active.cardId, containerId: target.containerId },
+          true,
+        );
+      else
+        this.#notify(
+          { type: "drop_rejected", cardId: active.cardId, reason: target ? "handler" : "miss" },
+          true,
+        );
+    } finally {
+      active.releaseCommit?.();
+      active.releaseCommit = undefined;
+      if (this.#finishing.get(active.cardId) === active) {
+        this.#cleanup(active, accepted && target !== null);
+        this.#finishing.delete(active.cardId);
+        this.#reportActivity();
       }
     }
-    if (this.#finishing !== active || signal.aborted) return;
-    if (accepted && target)
-      this.#notify(
-        { type: "drop_committed", cardId: active.cardId, containerId: target.containerId },
-        true,
-      );
-    else {
-      this.#notify(
-        { type: "drop_rejected", cardId: active.cardId, reason: target ? "handler" : "miss" },
-        true,
-      );
-    }
-    if (this.#finishing !== active) return;
-    this.#cleanup(active, accepted && target !== null);
-    this.#finishing = null;
+  }
+
+  async #commitDrop(active: ActiveDrag, target: DropTarget, signal: AbortSignal): Promise<boolean> {
+    await active.commitPredecessor;
+    if (signal.aborted || this.#finishing.get(active.cardId) !== active) return false;
+    return this.#options.onDrop(dropIntent(active, target), { signal });
   }
 
   readonly #onPointerUp = (event: PointerEvent): void => {
@@ -882,6 +939,7 @@ class PointerDragController implements DragController {
     this.#active = null;
     if (!active.dragging) {
       this.#releaseCapture(active);
+      this.#reportActivity();
       return;
     }
     event.preventDefault();
@@ -894,11 +952,11 @@ class PointerDragController implements DragController {
   };
 
   readonly #onPointerCancel = (event: PointerEvent): void => {
-    if (this.#active?.pointerId === event.pointerId) this.cancel();
+    if (this.#active?.pointerId === event.pointerId) this.#cancelActive();
   };
 
   readonly #onLostPointerCapture = (event: PointerEvent): void => {
-    if (this.#finishing === null && this.#active?.pointerId === event.pointerId) this.cancel();
+    if (this.#active?.pointerId === event.pointerId) this.#cancelActive();
   };
 
   #eventTargetsCard(event: Event): boolean {
@@ -919,19 +977,16 @@ class PointerDragController implements DragController {
   };
 
   readonly #onClick = (event: MouseEvent): void => {
-    const suppressed = this.#suppressClick;
-    if (!suppressed) return;
-    if (performance.now() > suppressed.until) {
-      this.#suppressClick = null;
-      return;
-    }
     const target = event.target;
     const cardId =
       target instanceof Element
         ? target.closest<HTMLElement>("[data-card-id]")?.dataset.cardId
         : undefined;
-    if (cardId !== suppressed.cardId) return;
-    this.#suppressClick = null;
+    if (!cardId) return;
+    const until = this.#suppressedClicks.get(cardId);
+    if (until === undefined) return;
+    this.#suppressedClicks.delete(cardId);
+    if (performance.now() > until) return;
     event.preventDefault();
     event.stopImmediatePropagation();
   };
@@ -944,19 +999,30 @@ class PointerDragController implements DragController {
   readonly #onGeometryChange = (): void => this.cancel();
 
   cancel(): void {
+    this.#cancelActive();
+    for (const active of [...this.#finishing.values()]) this.#cancelFinishing(active);
+    this.#stopAutoScroll();
+    this.#reportActivity();
+  }
+
+  #cancelActive(): void {
     const active = this.#active;
-    if (active) {
-      this.#active = null;
-      this.#cleanup(active);
-      if (active.dragging) this.#notify({ type: "drag_cancelled", cardId: active.cardId }, true);
-      return;
-    }
-    const finishing = this.#finishing;
-    if (!finishing) return;
-    this.#finishing = null;
-    finishing.abortController?.abort();
-    this.#cleanup(finishing);
-    this.#notify({ type: "drag_cancelled", cardId: finishing.cardId }, true);
+    if (!active) return;
+    this.#active = null;
+    this.#stopAutoScroll();
+    this.#cleanup(active);
+    if (active.dragging) this.#notify({ type: "drag_cancelled", cardId: active.cardId }, true);
+    this.#reportActivity();
+  }
+
+  #cancelFinishing(active: ActiveDrag): void {
+    if (this.#finishing.get(active.cardId) !== active) return;
+    this.#finishing.delete(active.cardId);
+    active.abortController?.abort();
+    active.releaseCommit?.();
+    this.#cleanup(active);
+    this.#notify({ type: "drag_cancelled", cardId: active.cardId }, true);
+    this.#reportActivity();
   }
 
   dispose(): void {

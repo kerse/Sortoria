@@ -1,6 +1,10 @@
 import type { CardDefinition, CategoryDefinition } from "@sortoria/game-contracts";
 import type { CardSessionState } from "@sortoria/game-core";
-import { logicalPlacementProperties, projectPlacement, resolveCssLength } from "./geometry.js";
+import {
+  logicalPlacementProperties,
+  projectPlacement,
+  resolveSurfacePlacementArea,
+} from "./geometry.js";
 import type { TableRenderer, TableRendererModel } from "./types.js";
 
 type ContainerView = Readonly<{
@@ -198,22 +202,21 @@ class DomTableRenderer implements TableRenderer {
   #projectSurface(surface: HTMLElement): void {
     const view = this.#document.defaultView;
     if (!view) return;
-    const inset = Math.max(0, resolveCssLength(surface, "--table-card-safe-inset"));
-    const container = {
-      width: Math.max(0, surface.clientWidth - 2 * inset),
-      height: Math.max(0, surface.clientHeight - 2 * inset),
-    };
     for (const card of surface.querySelectorAll<HTMLElement>("[data-card-id]")) {
+      const area = resolveSurfacePlacementArea(surface, {
+        width: card.offsetWidth,
+        height: card.offsetHeight,
+      });
       const x = Number(card.dataset.logicalX);
       const y = Number(card.dataset.logicalY);
       const z = Number(card.style.getPropertyValue("--card-z"));
       const projected = projectPlacement(
         { containerId: surface.dataset.cardsFor ?? "", x, y, z },
-        container,
+        area,
         { width: card.offsetWidth, height: card.offsetHeight },
       );
-      card.style.left = `${inset + projected.left}px`;
-      card.style.top = `${inset + projected.top}px`;
+      card.style.left = `${area.left + projected.left}px`;
+      card.style.top = `${area.top + projected.top}px`;
     }
   }
 

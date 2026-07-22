@@ -105,6 +105,7 @@ function render(): void {
 render();
 const dragEvents: DragFeedback[] = [];
 let lastDrop: DropIntent | null = null;
+const drops: DropIntent[] = [];
 
 function waitForDropDelay(signal: AbortSignal): Promise<boolean> {
   if (!slowDrop) return Promise.resolve(!signal.aborted);
@@ -147,6 +148,14 @@ const controller = createDragController({
     const current = session.cards[intent.cardId];
     if (!current) return false;
     lastDrop = intent;
+    drops.push(intent);
+    const nextZ =
+      Math.max(
+        -1,
+        ...Object.values(session.cards)
+          .filter(({ placement }) => placement.containerId === intent.containerId)
+          .map(({ placement }) => placement.z),
+      ) + 1;
     session = {
       ...session,
       cards: {
@@ -158,7 +167,7 @@ const controller = createDragController({
             containerId: intent.containerId,
             x: intent.x,
             y: intent.y,
-            z: 99,
+            z: nextZ,
           },
         },
       },
@@ -178,6 +187,7 @@ declare global {
       readonly controllerActive: boolean;
       readonly dragEvents: readonly DragFeedback[];
       readonly lastDrop: DropIntent | null;
+      readonly drops: readonly DropIntent[];
     }>;
   }
 }
@@ -191,6 +201,9 @@ window.rendererFixture = {
   },
   get lastDrop() {
     return lastDrop;
+  },
+  get drops() {
+    return drops;
   },
   update() {
     session = {
