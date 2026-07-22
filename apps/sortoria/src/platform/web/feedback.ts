@@ -46,10 +46,13 @@ export function createHtmlAudioPort(
 type VibrationNavigator = Readonly<{ vibrate?: (pattern: number | number[]) => boolean }>;
 
 const hapticPatterns: Readonly<Record<string, number | number[]>> = {
-  card_lift: 8,
-  drop_target: 6,
-  card_drop: 10,
-  card_return: [8, 20, 8],
+  card_lift_selection: 4,
+  card_lift_light: 7,
+  drop_target_selection: 4,
+  card_drop_selection: 5,
+  card_drop_light: 8,
+  card_drop_medium: 12,
+  card_return: 5,
   check_incorrect: [12, 30, 12],
   level_success: [10, 25, 18],
   ui_confirm: 8,

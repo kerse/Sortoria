@@ -1,15 +1,39 @@
+.gameplay-viewport {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  place-items: stretch;
+}
+
+.gameplay-viewport > #gameplay-root {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
 .gameplay {
   display: grid;
-  width: min(100%, 64rem);
-  gap: var(--space-md);
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.gameplay > :first-child {
+  min-height: 0;
 }
 
 .gameplay__controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-md);
+  gap: 0.35rem;
+  max-height: min(40dvh, 24rem);
+  padding: 0.35rem 0.5rem;
+  overflow: auto;
+  background: var(--color-canvas);
 }
 
 .gameplay__status {

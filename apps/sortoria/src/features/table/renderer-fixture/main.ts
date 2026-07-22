@@ -1,6 +1,11 @@
 import type { LevelDefinition, LocalizationKey } from "@sortoria/game-contracts";
 import type { SessionState } from "@sortoria/game-core";
-import { createDragController, type DragFeedback, type DropIntent } from "../input/index.js";
+import {
+  BASELINE_DRAG_INTERACTION_PROFILE,
+  createDragController,
+  type DragFeedback,
+  type DropIntent,
+} from "../input/index.js";
 import { createTableRenderer } from "../rendering/index.js";
 import "../../../theme.css";
 
@@ -10,6 +15,18 @@ const pseudo = parameters.get("pseudo") === "1";
 const unsafe = parameters.get("unsafe") === "1";
 const slowDrop = parameters.get("slowDrop") === "1";
 const rejectDrop = parameters.get("rejectDrop") === "1";
+const inertiaEnabled = parameters.get("inertia") !== "0";
+const landingDistanceParameter = parameters.get("landingDistance");
+const landingDurationParameter = parameters.get("landingDuration");
+const landingHoldParameter = parameters.get("landingHold");
+const correctionDurationParameter = parameters.get("correctionDuration");
+const landingDistance =
+  landingDistanceParameter === null ? Number.NaN : Number(landingDistanceParameter);
+const landingDuration =
+  landingDurationParameter === null ? Number.NaN : Number(landingDurationParameter);
+const landingHold = landingHoldParameter === null ? Number.NaN : Number(landingHoldParameter);
+const correctionDuration =
+  correctionDurationParameter === null ? Number.NaN : Number(correctionDurationParameter);
 
 const shapes = ["rectangle", "circle", "portrait", "flag", "cutout"] as const;
 const cards: LevelDefinition["cards"] = Array.from({ length: 18 }, (_, index) => ({
@@ -113,6 +130,24 @@ function waitForDropDelay(signal: AbortSignal): Promise<boolean> {
 const controller = createDragController({
   document,
   root,
+  profile: {
+    ...BASELINE_DRAG_INTERACTION_PROFILE,
+    inertia: { ...BASELINE_DRAG_INTERACTION_PROFILE.inertia, enabled: inertiaEnabled },
+    correction: {
+      landingDistance: Number.isFinite(landingDistance)
+        ? landingDistance
+        : BASELINE_DRAG_INTERACTION_PROFILE.correction.landingDistance,
+      landingDurationMs: Number.isFinite(landingDuration)
+        ? landingDuration
+        : BASELINE_DRAG_INTERACTION_PROFILE.correction.landingDurationMs,
+      landingHoldMs: Number.isFinite(landingHold)
+        ? landingHold
+        : BASELINE_DRAG_INTERACTION_PROFILE.correction.landingHoldMs,
+      durationMs: Number.isFinite(correctionDuration)
+        ? correctionDuration
+        : BASELINE_DRAG_INTERACTION_PROFILE.correction.durationMs,
+    },
+  },
   feedback: { notify: (feedback) => dragEvents.push(feedback) },
   async onDrop(intent, { signal }) {
     if (!(await waitForDropDelay(signal)) || signal.aborted || rejectDrop) return false;
@@ -146,6 +181,7 @@ declare global {
       cancelDrag(): void;
       disposeController(): void;
       dispose(): void;
+      readonly controllerActive: boolean;
       readonly dragEvents: readonly DragFeedback[];
       readonly lastDrop: DropIntent | null;
     }>;
@@ -153,6 +189,9 @@ declare global {
 }
 
 window.rendererFixture = {
+  get controllerActive() {
+    return controller.active;
+  },
   get dragEvents() {
     return dragEvents;
   },

@@ -7,14 +7,20 @@ export function createCapacitorHapticsPort(
   return {
     async pulse(cue): Promise<PlatformResult<void>> {
       try {
-        if (cue === "drop_target") await haptics.selectionChanged();
+        if (
+          cue === "card_lift_selection" ||
+          cue === "drop_target_selection" ||
+          cue === "card_drop_selection" ||
+          cue === "card_return"
+        )
+          await haptics.selectionChanged();
         else if (cue === "level_success")
           await haptics.notification({ type: NotificationType.Success });
-        else if (cue === "check_incorrect" || cue === "card_return")
+        else if (cue === "check_incorrect")
           await haptics.notification({ type: NotificationType.Warning });
         else
           await haptics.impact({
-            style: cue === "card_drop" ? ImpactStyle.Medium : ImpactStyle.Light,
+            style: cue === "card_drop_medium" ? ImpactStyle.Medium : ImpactStyle.Light,
           });
         return { ok: true, value: undefined };
       } catch (cause) {

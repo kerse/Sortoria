@@ -1,37 +1,57 @@
 .table-renderer-host {
-  width: min(100%, 64rem);
+  width: 100%;
+  height: 100dvh;
   min-width: 0;
+  min-height: 0;
 }
 
 .tabletop {
   --table-card-safe-inset: 1.5rem;
-  --table-card-width: clamp(8.5rem, 32vw, 12rem);
+  --table-card-width: clamp(6rem, 28vw, 12rem);
   --table-card-height: 8rem;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
   color: var(--color-text);
 }
 
+.gameplay .table-renderer-host {
+  height: 100%;
+}
+
 .tabletop__title {
-  margin: 0 0 var(--space-md);
-  color: var(--color-on-canvas);
-  font-size: var(--font-size-xl);
-  line-height: var(--font-line-compact);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .tabletop__containers {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-md);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.25rem;
   min-width: 0;
+  min-height: 0;
 }
 
 .table-container {
+  position: relative;
   min-width: 0;
-  padding: var(--space-sm);
+  min-height: 0;
+  padding: 0;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
 }
 
 .table-container--tray {
@@ -39,16 +59,25 @@
 }
 
 .table-container__heading {
-  margin: 0 0 var(--space-sm);
-  color: var(--color-text);
-  font-size: var(--font-size-lg);
+  position: absolute;
+  top: 0.45rem;
+  left: 0.6rem;
+  z-index: 0;
+  max-width: calc(100% - 1.2rem);
+  margin: 0;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--color-text) 58%, transparent);
+  font-size: clamp(var(--font-size-md), 4vw, var(--font-size-lg));
   line-height: var(--font-line-compact);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .table-container__cards {
   position: relative;
   min-width: 0;
-  height: 22rem;
+  height: 100%;
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
@@ -146,20 +175,6 @@
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
   box-shadow: var(--elevation-raised);
-}
-
-@media (max-width: 30rem) {
-  .tabletop__containers {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .table-container--tray {
-    grid-column: auto;
-  }
-
-  .table-container__cards {
-    height: 20rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

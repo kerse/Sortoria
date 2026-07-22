@@ -6,8 +6,11 @@ async function dragCard(
   cardSelector: string,
   targetSelector: string,
   targetEdge: "center" | "bottom" = "center",
+  waitForSettle = true,
 ): Promise<void> {
-  const card = await page.locator(cardSelector).boundingBox();
+  const cardLocator = page.locator(cardSelector);
+  await cardLocator.scrollIntoViewIfNeeded();
+  const card = await cardLocator.boundingBox();
   const target = await page.locator(targetSelector).boundingBox();
   if (!card || !target) throw new Error("Drag fixture geometry is unavailable");
   const startX = card.x + card.width / 2;
@@ -22,6 +25,7 @@ async function dragCard(
   await page.mouse.move(targetX, targetY, { steps: 6 });
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
   await page.mouse.up();
+  if (waitForSettle) await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
 }
 
 async function dispatchTouchPointer(
@@ -51,6 +55,19 @@ async function dispatchTouchPointer(
     },
     { type, x, y, pointerId },
   );
+}
+
+async function flickFixtureCard(page: Page): Promise<number> {
+  const card = await page.locator('[data-card-id="fixture_card_0"]').boundingBox();
+  if (!card) throw new Error("Missing inertia fixture card");
+  const startX = card.x + card.width / 2;
+  const startY = card.y + card.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX + 24, startY);
+  await page.mouse.move(startX + 90, startY);
+  await page.mouse.up();
+  return startX + 90;
 }
 
 async function expectMinimumInteractiveTargets(page: Page): Promise<void> {
@@ -112,6 +129,50 @@ test("production entry serves and persists the approved offline vertical slice",
   const stored = await page.evaluate(() => localStorage.getItem("sortoria.progress.primary"));
   expect(stored).toContain("edible_or_not");
   expect(consoleErrors).toEqual([]);
+});
+
+test("production gameplay keeps two label-backed destinations above a fixed sorting table", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto("/");
+  const food = page.locator('[data-container-id="food"]');
+  const notFood = page.locator('[data-container-id="not_food"]');
+  const tray = page.locator(".table-container--tray");
+  const foodBounds = await food.boundingBox();
+  const notFoodBounds = await notFood.boundingBox();
+  const trayBounds = await tray.boundingBox();
+  if (!foodBounds || !notFoodBounds || !trayBounds) throw new Error("Missing gameplay layout");
+  expect(Math.abs(foodBounds.y - notFoodBounds.y)).toBeLessThan(1);
+  expect(notFoodBounds.x).toBeGreaterThan(foodBounds.x + foodBounds.width - 1);
+  expect(notFoodBounds.x - (foodBounds.x + foodBounds.width)).toBeLessThanOrEqual(5);
+  expect(foodBounds.height).toBeLessThanOrEqual(852 / 3);
+  expect(trayBounds.y).toBeGreaterThan(foodBounds.y + foodBounds.height);
+  expect(trayBounds.height).toBeGreaterThan(foodBounds.height * 1.9);
+  await expect(food).toHaveCSS("border-top-width", "0px");
+  expect(await page.locator('[data-cards-for="food"] > .table-container__heading').count()).toBe(1);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight),
+  ).toBe(true);
+
+  const card = page.locator('[data-card-id="shoe"]');
+  const cardBounds = await card.boundingBox();
+  const labelBounds = await food.locator(".table-container__heading").boundingBox();
+  if (!cardBounds || !labelBounds) throw new Error("Missing label drop geometry");
+  await page.mouse.move(cardBounds.x + cardBounds.width / 2, cardBounds.y + cardBounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    labelBounds.x + labelBounds.width / 2,
+    labelBounds.y + labelBounds.height / 2,
+    {
+      steps: 6,
+    },
+  );
+  await page.mouse.up();
+  await expect(card.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
+    "data-container-id",
+    "food",
+  );
 });
 
 test("renderer spike completes its 360px max-font scripted trace", async ({ page }) => {
@@ -378,6 +439,11 @@ test("production tabletop renderer remains reachable across responsive max-font 
     "transition-property",
     "opacity",
   );
+  await expect(page.locator('[data-card-id="fixture_card_0"]')).toHaveCSS("user-select", "none");
+  await expect(page.locator('[data-card-id="fixture_card_0"]')).toHaveAttribute(
+    "draggable",
+    "false",
+  );
 });
 
 test("pointer controller commits mouse drops and lower-edge tray coordinates", async ({ page }) => {
@@ -412,7 +478,64 @@ test("pointer controller commits mouse drops and lower-edge tray coordinates", a
   ).toEqual(expect.arrayContaining(["drag_started", "drop_committed"]));
 });
 
-test("overlap recovery lifts every stacked card through focus and repeated touch", async ({
+test("inertia settles beyond release while off and reduced-motion profiles commit directly", async ({
+  page,
+}) => {
+  await page.goto("/renderer.html");
+  await flickFixtureCard(page);
+  await page.waitForTimeout(10);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  const inertialX = await page.evaluate(() => window.rendererFixture.lastDrop?.x);
+
+  await page.goto("/renderer.html?inertia=0&landingHold=300&correctionDuration=200");
+  await flickFixtureCard(page);
+  await page.waitForTimeout(10);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  const directX = await page.evaluate(() => window.rendererFixture.lastDrop?.x);
+  expect(inertialX).toBeGreaterThan((directX ?? 0) + 100);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/renderer.html");
+  await flickFixtureCard(page);
+  await page.waitForTimeout(10);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+});
+
+test("out-of-bounds drops land at the release point before correcting into the surface", async ({
+  page,
+}) => {
+  await page.goto(
+    "/renderer.html?inertia=0&landingDistance=30&landingDuration=200&landingHold=300&correctionDuration=200",
+  );
+  const card = page.locator('[data-card-id="fixture_card_17"]');
+  const surface = page.locator('[data-cards-for="food"]');
+  const cardBounds = await card.boundingBox();
+  const surfaceBounds = await surface.boundingBox();
+  if (!cardBounds || !surfaceBounds) throw new Error("Missing correction fixture geometry");
+  const startX = cardBounds.x + cardBounds.width / 2;
+  const startY = cardBounds.y + cardBounds.height / 2;
+  const releaseX = surfaceBounds.x + 4;
+  const releaseY = surfaceBounds.y + surfaceBounds.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(releaseX, releaseY);
+  const layer = page.locator('[data-drag-layer-for="fixture_card_17"]');
+  await expect(layer).toHaveCount(1);
+  const held = await layer.boundingBox();
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+  const landed = await layer.boundingBox();
+  expect(landed?.y ?? Number.NEGATIVE_INFINITY).toBeGreaterThan((held?.y ?? 0) + 5);
+  expect(landed?.x ?? Number.POSITIVE_INFINITY).toBeLessThan(surfaceBounds.x);
+  await expect(layer).toHaveCount(0);
+  const corrected = await card.boundingBox();
+  const finalSurface = await surface.boundingBox();
+  if (!corrected || !finalSurface) throw new Error("Missing corrected drop geometry");
+  expect(corrected.x).toBeGreaterThanOrEqual(finalSurface.x - 0.5);
+});
+
+test("overlap handling uses explicit focus recovery and deterministic topmost touch", async ({
   page,
 }) => {
   await page.goto("/renderer.html");
@@ -447,7 +570,11 @@ test("overlap recovery lifts every stacked card through focus and repeated touch
     target.y + target.height / 2,
     42,
   );
-  await expect(page.locator('[data-drag-layer-for="fixture_card_16"]')).toHaveCount(1);
+  const dragLayer = page.locator('[data-drag-layer-for="fixture_card_17"]');
+  await expect(dragLayer).toHaveCount(1);
+  await expect(upper).toHaveCSS("opacity", "0");
+  await expect(dragLayer).toHaveCSS("transition-property", "none");
+  await expect(dragLayer).toHaveCSS("animation-name", "none");
   await dispatchTouchPointer(
     page,
     "pointerup",
@@ -455,11 +582,12 @@ test("overlap recovery lifts every stacked card through focus and repeated touch
     target.y + target.height / 2,
     42,
   );
-  await expect(lower.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
+  await expect(upper).toHaveCSS("opacity", "1");
+  await expect(upper.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
     "data-container-id",
     "food",
   );
-  await expect(upper.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
+  await expect(lower.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
     "data-container-id",
     "table",
   );
@@ -512,7 +640,9 @@ test("randomized overlap stacks keep every card recoverable through focus", asyn
   expect(result).toEqual({ failures: [], trials: 24 });
 });
 
-test("edge auto-scroll runs while held and resize cancels transient geometry", async ({ page }) => {
+test("fixed viewport drag stays active at the edge and resize cancels transient geometry", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 360, height: 500 });
   await page.goto("/renderer.html");
   const card = await page.locator('[data-card-id="fixture_card_17"]').boundingBox();
@@ -521,7 +651,8 @@ test("edge auto-scroll runs while held and resize cancels transient geometry", a
   await page.mouse.down();
   await page.mouse.move(180, 496, { steps: 6 });
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.setViewportSize({ width: 390, height: 520 });
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
   await expect(page.locator("[data-dragging]")).toHaveCount(0);
@@ -585,7 +716,13 @@ test("pointer controller keeps taps neutral and returns a missed drop", async ({
       });
     });
   });
-  await dragCard(page, '[data-card-id="fixture_card_17"]', '[data-cards-for="food"]');
+  await dragCard(
+    page,
+    '[data-card-id="fixture_card_17"]',
+    '[data-cards-for="food"]',
+    "center",
+    false,
+  );
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
   await expect(card.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
     "data-container-id",
@@ -704,7 +841,13 @@ test("pointer controller rejects secondary pointers and cleans cancellation rout
 
 test("pointer controller contains slow, rejected and disposed routes", async ({ page }) => {
   await page.goto("/renderer.html?slowDrop=1");
-  await dragCard(page, '[data-card-id="fixture_card_17"]', '[data-cards-for="food"]');
+  await dragCard(
+    page,
+    '[data-card-id="fixture_card_17"]',
+    '[data-cards-for="food"]',
+    "center",
+    false,
+  );
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
   await expect(
     page
@@ -759,7 +902,7 @@ test("pending drops abort on background and controller disposal without late com
 }) => {
   const card = '[data-card-id="fixture_card_17"]';
   await page.goto("/renderer.html?slowDrop=1");
-  await dragCard(page, card, '[data-cards-for="food"]');
+  await dragCard(page, card, '[data-cards-for="food"]', "center", false);
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
   await page.evaluate(() => {
     Object.defineProperty(document, "visibilityState", {
@@ -793,7 +936,7 @@ test("pending drops abort on background and controller disposal without late com
   ).toHaveAttribute("data-container-id", "food");
 
   await page.goto("/renderer.html?slowDrop=1");
-  await dragCard(page, card, '[data-cards-for="food"]');
+  await dragCard(page, card, '[data-cards-for="food"]', "center", false);
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
   await page.evaluate(() => window.rendererFixture.disposeController());
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);

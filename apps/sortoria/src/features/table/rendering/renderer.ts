@@ -26,7 +26,8 @@ function createContainer(document: Document, id: string, kind: "tray" | "zone"):
   const cards = document.createElement("div");
   cards.className = "table-container__cards";
   cards.dataset.cardsFor = id;
-  root.append(heading, cards);
+  cards.append(heading);
+  root.append(cards);
   return { root, heading, cards };
 }
 
@@ -74,6 +75,7 @@ function updateCard(
   if (incorrect) element.setAttribute("aria-invalid", "true");
   else element.removeAttribute("aria-invalid");
   element.dataset.cardId = definition.id;
+  element.draggable = false;
   element.dataset.shape = definition.visual?.shape ?? "rectangle";
   element.dataset.feedback = incorrect ? "incorrect" : "none";
   element.dataset.logicalX = String(state.placement.x);
@@ -138,16 +140,16 @@ class DomTableRenderer implements TableRenderer {
     setText(this.#title, model.localize(model.level.titleKey));
 
     const containerModels = [
-      {
-        id: model.session.layoutProfile.initialContainerId,
-        label: model.copy.trayLabel,
-        kind: "tray" as const,
-      },
       ...[...model.level.categories].sort(categoryOrder).map((category) => ({
         id: category.id,
         label: model.localize(category.titleKey),
         kind: "zone" as const,
       })),
+      {
+        id: model.session.layoutProfile.initialContainerId,
+        label: model.copy.trayLabel,
+        kind: "tray" as const,
+      },
     ];
     const expectedContainers = new Set(containerModels.map(({ id }) => id));
     for (const [id, view] of this.#containers) {

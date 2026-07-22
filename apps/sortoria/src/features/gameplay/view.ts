@@ -1,6 +1,10 @@
 import type { LevelDefinition, LocalizationKey } from "@sortoria/game-contracts";
 import type { LifecyclePort } from "../../platform/ports/index.js";
-import { bindDragToLifecycle, createDragController } from "../table/input/index.js";
+import {
+  bindDragToLifecycle,
+  createDragController,
+  type DragInteractionProfile,
+} from "../table/input/index.js";
 import { createTableRenderer } from "../table/rendering/index.js";
 import type { GameplayController, GameplayModel } from "./controller.js";
 import type { FeedbackPort } from "../feedback/index.js";
@@ -60,16 +64,19 @@ export function createGameplayView(
     }>;
     feedback?: FeedbackPort;
     lifecycle?: LifecyclePort;
+    dragProfile?: (() => DragInteractionProfile) | undefined;
     localize(key: LocalizationKey): string;
   }>,
 ): GameplayView {
   const { document, mount, level, controller, copy, localize } = options;
+  document.body.classList.add("gameplay-viewport");
   clear(mount);
   const root = document.createElement("main");
   root.className = "gameplay";
   const tableMount = document.createElement("div");
   const controls = document.createElement("section");
   controls.className = "gameplay__controls";
+  controls.tabIndex = 0;
   const status = document.createElement("p");
   status.className = "gameplay__status";
   status.dataset.testid = "gameplay-status";
@@ -162,6 +169,7 @@ export function createGameplayView(
   const drag = createDragController({
     document,
     root: tableMount,
+    profile: options.dragProfile,
     canStart: () => controller.model().status !== "completed",
     feedback: {
       notify(event) {
@@ -294,6 +302,7 @@ export function createGameplayView(
       movePanel.removeEventListener("keydown", onMoveKeydown);
       renderer.dispose();
       clear(mount);
+      document.body.classList.remove("gameplay-viewport");
     },
   };
 }

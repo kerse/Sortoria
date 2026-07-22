@@ -49,10 +49,10 @@ describe("application feedback", () => {
   it("maps domain and UI events to the minimal approved cue vocabulary", () => {
     expect(feedbackPlan({ type: "card_lifted" })).toMatchObject({
       audio: "card_lift",
-      haptic: "card_lift",
+      haptic: "card_lift_selection",
     });
     expect(feedbackPlan({ type: "drop_target_entered" })).toEqual({
-      haptic: "drop_target",
+      haptic: "drop_target_selection",
       cooldownMs: 120,
     });
     expect(feedbackPlan({ type: "check_incorrect" })).toMatchObject({
@@ -79,13 +79,13 @@ describe("application feedback", () => {
     });
     feedback.notify({ type: "card_lifted" });
     expect(platform.audioCues).toEqual([]);
-    expect(platform.hapticCues).toEqual(["card_lift"]);
+    expect(platform.hapticCues).toEqual(["card_lift_selection"]);
     settings = { soundEnabled: true, hapticsEnabled: false };
     now += 100;
     feedback.notify({ type: "card_lifted" });
     feedback.notify({ type: "card_lifted" });
     expect(platform.audioCues).toEqual(["card_lift"]);
-    expect(platform.hapticCues).toEqual(["card_lift"]);
+    expect(platform.hapticCues).toEqual(["card_lift_selection"]);
   });
 
   it("rate limits noisy target changes and stops audio in background", () => {
@@ -104,7 +104,7 @@ describe("application feedback", () => {
     feedback.notify({ type: "drop_target_entered" });
     now += 120;
     feedback.notify({ type: "drop_target_entered" });
-    expect(platform.hapticCues).toEqual(["drop_target", "drop_target"]);
+    expect(platform.hapticCues).toEqual(["drop_target_selection", "drop_target_selection"]);
     appLifecycle.set("background");
     expect(platform.stops()).toBe(1);
     feedback.notify({ type: "level_completed" });
@@ -114,5 +114,36 @@ describe("application feedback", () => {
     expect(platform.audioCues).toEqual(["level_success"]);
     feedback.dispose();
     expect(platform.stops()).toBe(2);
+  });
+
+  it("supports QA card haptic styles and a true off profile", () => {
+    const platform = ports();
+    const appLifecycle = lifecycle("active");
+    let profile = {
+      lift: "off",
+      dropTarget: "off",
+      drop: "off",
+      cooldownMs: 0,
+    } as const;
+    const feedback = createFeedbackController({
+      audio: platform.audio,
+      haptics: platform.haptics,
+      lifecycle: appLifecycle,
+      settings: () => ({ soundEnabled: false, hapticsEnabled: true }),
+      hapticProfile: () => profile,
+    });
+    feedback.notify({ type: "card_lifted" });
+    feedback.notify({ type: "drop_target_entered" });
+    feedback.notify({ type: "card_dropped" });
+    expect(platform.hapticCues).toEqual([]);
+    profile = { lift: "light", dropTarget: "selection", drop: "medium", cooldownMs: 0 };
+    feedback.notify({ type: "card_lifted" });
+    feedback.notify({ type: "drop_target_entered" });
+    feedback.notify({ type: "card_dropped" });
+    expect(platform.hapticCues).toEqual([
+      "card_lift_light",
+      "drop_target_selection",
+      "card_drop_medium",
+    ]);
   });
 });

@@ -22,6 +22,10 @@ import { createBrowserLifecyclePort, createBrowserProgressStore } from "../platf
 import { createWebFeedbackRuntime } from "./feedback-runtime.js";
 import { bindNativeRootBack } from "./native-back.js";
 import { loadBrowserSettingsRuntime } from "./settings-runtime.js";
+import {
+  createCardInteractionProfileRuntime,
+  QA_CARD_INTERACTION_PROFILE,
+} from "./card-interaction-profile.js";
 
 const manifest = manifestSource as ContentManifest;
 const level = levelSource as LevelDefinition;
@@ -37,7 +41,8 @@ export async function startProductionGameplay(
   document.documentElement.lang = manifest.defaultLocale;
 
   const native = Capacitor.isNativePlatform();
-  if (native && import.meta.env.MODE === "native-qa") {
+  const qaMode = import.meta.env.MODE === "native-qa";
+  if (native && qaMode) {
     const launch = await App.getLaunchUrl();
     if (launch?.url.startsWith("sortoria-qa://stress")) {
       window.location.replace("./spike.html?autorun=1");
@@ -53,10 +58,16 @@ export async function startProductionGameplay(
     window.localStorage,
     "sortoria.settings",
   );
+  const interactionProfiles = createCardInteractionProfileRuntime(
+    qaMode ? window.localStorage : undefined,
+    "sortoria.qa.card-interaction.v1",
+    qaMode ? QA_CARD_INTERACTION_PROFILE : undefined,
+  );
   const feedback = createWebFeedbackRuntime({
     document,
     window,
     settings: () => settingsRuntime.settings.current(),
+    hapticProfile: () => interactionProfiles.current().haptics,
     audioSources: {},
     lifecycle,
   });
@@ -88,6 +99,7 @@ export async function startProductionGameplay(
     accessibleMove: { enabled: (model) => model.status !== "completed" },
     feedback,
     lifecycle,
+    dragProfile: () => interactionProfiles.current().drag,
     explanationPolicy: (model, currentLevel) =>
       model.status === "completed"
         ? currentLevel.cards.map(({ explanationKey }) => explanationKey)
@@ -113,6 +125,11 @@ export async function startProductionGameplay(
       explanationsLabel: "Explanations",
     },
   });
+
+  if (qaMode) {
+    const { mountCardInteractionQaPanel } = await import("./card-interaction-qa.js");
+    mountCardInteractionQaPanel(document, interactionProfiles);
+  }
 
   if (native) {
     bindNativeRootBack(

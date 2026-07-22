@@ -40,17 +40,17 @@ describe("Capacitor platform adapters", () => {
       selectionChanged: vi.fn(async () => undefined),
     } as unknown as Pick<HapticsPlugin, "impact" | "notification" | "selectionChanged">;
     const port = createCapacitorHapticsPort(haptics);
-    await port.pulse("drop_target");
+    await port.pulse("drop_target_selection");
     await port.pulse("check_incorrect");
     await port.pulse("level_success");
-    await port.pulse("card_drop");
+    await port.pulse("card_drop_medium");
     expect(haptics.selectionChanged).toHaveBeenCalledOnce();
     expect(haptics.notification).toHaveBeenCalledTimes(2);
     expect(haptics.impact).toHaveBeenCalledOnce();
     haptics.impact = vi.fn(async () => {
       throw new Error("unsupported");
     });
-    await expect(port.pulse("card_lift")).resolves.toMatchObject({
+    await expect(port.pulse("card_lift_light")).resolves.toMatchObject({
       ok: false,
       operation: "haptics",
     });

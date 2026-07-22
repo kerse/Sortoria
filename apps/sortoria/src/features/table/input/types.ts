@@ -7,6 +7,48 @@ export type DropIntent = Readonly<{
 
 export type DropContext = Readonly<{ signal: AbortSignal }>;
 
+export type DragPointerType = "mouse" | "pen" | "touch";
+
+export type DragInteractionProfile = Readonly<{
+  activationDistance: Readonly<Record<DragPointerType, number>>;
+  followMode: "direct" | "smoothed";
+  inertia: Readonly<{
+    enabled: boolean;
+    sampleWindowMs: number;
+    minimumReleaseVelocity: number;
+    distanceGainMs: number;
+    maximumDistance: number;
+    maximumDurationMs: number;
+    affectsTarget: boolean;
+  }>;
+  correction: Readonly<{
+    landingDistance: number;
+    landingDurationMs: number;
+    landingHoldMs: number;
+    durationMs: number;
+  }>;
+}>;
+
+export const BASELINE_DRAG_INTERACTION_PROFILE: DragInteractionProfile = Object.freeze({
+  activationDistance: Object.freeze({ touch: 3, mouse: 8, pen: 8 }),
+  followMode: "direct",
+  inertia: Object.freeze({
+    enabled: true,
+    sampleWindowMs: 70,
+    minimumReleaseVelocity: 0.4,
+    distanceGainMs: 140,
+    maximumDistance: 160,
+    maximumDurationMs: 160,
+    affectsTarget: true,
+  }),
+  correction: Object.freeze({
+    landingDistance: 18,
+    landingDurationMs: 120,
+    landingHoldMs: 140,
+    durationMs: 220,
+  }),
+});
+
 export type DragFeedback =
   | Readonly<{ type: "drag_started"; cardId: string }>
   | Readonly<{ type: "drop_target_changed"; cardId: string; containerId: string | null }>
@@ -21,6 +63,8 @@ export interface DragFeedbackPort {
 export type DragControllerOptions = Readonly<{
   document: Document;
   root: HTMLElement;
+  profile?: DragInteractionProfile | (() => DragInteractionProfile) | undefined;
+  /** @deprecated Use profile.activationDistance instead. */
   threshold?: number | undefined;
   feedbackThrottleMs?: number | undefined;
   autoScrollEdge?: number | undefined;
