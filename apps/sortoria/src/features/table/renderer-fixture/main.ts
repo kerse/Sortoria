@@ -13,7 +13,10 @@ const parameters = new URLSearchParams(window.location.search);
 if (parameters.get("fontScale") === "2") document.documentElement.style.fontSize = "200%";
 const pseudo = parameters.get("pseudo") === "1";
 const unsafe = parameters.get("unsafe") === "1";
-const slowDrop = parameters.get("slowDrop") === "1";
+const slowDropParameter = parameters.get("slowDropMs");
+const configuredSlowDropMs = slowDropParameter === null ? Number.NaN : Number(slowDropParameter);
+const slowDrop = parameters.get("slowDrop") === "1" || Number.isFinite(configuredSlowDropMs);
+const slowDropMs = Number.isFinite(configuredSlowDropMs) ? Math.max(0, configuredSlowDropMs) : 120;
 const rejectDrop = parameters.get("rejectDrop") === "1";
 const inertiaEnabled = parameters.get("inertia") !== "0";
 const landingHoldParameter = parameters.get("landingHold");
@@ -113,7 +116,7 @@ function waitForDropDelay(signal: AbortSignal): Promise<boolean> {
     const timer = setTimeout(() => {
       signal.removeEventListener("abort", onAbort);
       resolve(true);
-    }, 120);
+    }, slowDropMs);
     const onAbort = (): void => {
       clearTimeout(timer);
       resolve(false);

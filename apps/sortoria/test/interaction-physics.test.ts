@@ -115,4 +115,26 @@ describe("card interaction physics", () => {
     expect(fastTopGrab.initialVelocityDegreesPerMs).not.toBe(0);
     expect(fastTopGrab.dampingPerMs).toBeGreaterThan(0);
   });
+
+  it("keeps repeated right-thumb throws visually balanced instead of locking their direction", () => {
+    const profile = BASELINE_DRAG_INTERACTION_PROFILE;
+    const impulses = Array.from({ length: 1000 }, (_, index) =>
+      projectAngularImpulse(
+        { x: -1.5, y: -4.77, speed: 5 },
+        { x: 30, y: 12 },
+        { width: 120, height: 80 },
+        profile,
+        index / 999,
+        ((index * 613) % 997) / 996,
+      ),
+    );
+    const leftRatio =
+      impulses.filter(({ deltaDegrees }) => deltaDegrees < 0).length / impulses.length;
+    const magnitudes = new Set(
+      impulses.map(({ deltaDegrees }) => Math.round(Math.abs(deltaDegrees) * 100)),
+    );
+    expect(leftRatio).toBeGreaterThanOrEqual(0.5);
+    expect(leftRatio).toBeLessThanOrEqual(0.55);
+    expect(magnitudes.size).toBeGreaterThan(10);
+  });
 });

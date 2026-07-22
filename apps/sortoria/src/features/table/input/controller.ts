@@ -216,8 +216,8 @@ function readRotation(card: HTMLElement): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function randomRotationUnit(cardId: string, sequence: number): number {
-  let hash = sequence | 0;
+function randomRotationUnit(cardId: string, sequence: number, salt = 0): number {
+  let hash = (sequence ^ salt) | 0;
   for (let index = 0; index < cardId.length; index += 1)
     hash = Math.imul(hash ^ (cardId.charCodeAt(index) || 0), 16777619);
   return ((hash >>> 0) % 10001) / 10000;
@@ -796,7 +796,8 @@ class PointerDragController implements DragController {
         }
       : projectFlight(releasePoint, velocity, profile.inertia);
     this.#dropSequence += 1;
-    const randomUnit = randomRotationUnit(active.cardId, this.#dropSequence);
+    const directionRandomUnit = randomRotationUnit(active.cardId, this.#dropSequence);
+    const magnitudeRandomUnit = randomRotationUnit(active.cardId, this.#dropSequence, 0x6d2b79f5);
     const angular = reduced
       ? { deltaDegrees: 0, initialVelocityDegreesPerMs: 0, dampingPerMs: 0 }
       : projectAngularImpulse(
@@ -807,12 +808,13 @@ class PointerDragController implements DragController {
           },
           { width: active.cardWidth, height: active.cardHeight },
           profile,
-          randomUnit,
+          directionRandomUnit,
+          magnitudeRandomUnit,
         );
     const rotationDelta =
       angular.deltaDegrees !== 0
         ? angular.deltaDegrees
-        : profile.material.placementRotationJitterDegrees * (randomUnit * 2 - 1);
+        : profile.material.placementRotationJitterDegrees * (directionRandomUnit * 2 - 1);
     let rotationCandidate = active.baseRotation + rotationDelta;
     if (
       rotationCandidate > MAX_RESTING_ROTATION_DEGREES ||

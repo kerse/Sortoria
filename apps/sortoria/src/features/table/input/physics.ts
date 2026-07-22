@@ -144,7 +144,8 @@ export function projectAngularImpulse(
   grabOffset: Readonly<{ x: number; y: number }>,
   card: Readonly<{ width: number; height: number }>,
   profile: DragInteractionProfile,
-  randomUnit: number,
+  directionRandomUnit: number,
+  magnitudeRandomUnit = 0.5,
 ): AngularImpulse {
   const stopped = { deltaDegrees: 0, initialVelocityDegreesPerMs: 0, dampingPerMs: 0 };
   if (!profile.inertia.enabled || velocity.speed < profile.inertia.minimumReleaseVelocity)
@@ -164,16 +165,16 @@ export function projectAngularImpulse(
   const normalizedX = grabOffset.x / Math.max(card.width / 2, 1);
   const normalizedY = grabOffset.y / Math.max(card.height / 2, 1);
   const torque = normalizedX * directionY - normalizedY * directionX;
-  const noise = (Math.min(1, Math.max(0, randomUnit)) * 2 - 1) * 0.35;
-  const directionSignal = torque + noise;
-  const direction = directionSignal < 0 ? -1 : 1;
+  const positiveProbability = 0.5 + Math.min(1, Math.max(-1, torque)) * 0.05;
+  const direction = Math.min(1, Math.max(0, directionRandomUnit)) < positiveProbability ? 1 : -1;
   const maximumDelta =
     profile.material.placementRotationJitterDegrees +
     (profile.material.throwRotationJitterDegrees -
       profile.material.placementRotationJitterDegrees) *
       speedRatio;
   const leverage = Math.min(1, Math.abs(torque));
-  const magnitude = maximumDelta * (0.55 + 0.45 * leverage);
+  const magnitudeVariation = 0.88 + Math.min(1, Math.max(0, magnitudeRandomUnit)) * 0.24;
+  const magnitude = maximumDelta * (0.55 + 0.45 * leverage) * magnitudeVariation;
   const deltaDegrees = direction * Math.min(8, Math.max(0, magnitude));
   const dampingPerMs = 0.006;
   return {

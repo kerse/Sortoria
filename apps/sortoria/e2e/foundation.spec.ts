@@ -574,7 +574,7 @@ test("off-center grabs hand off without a positional jump", async ({ page }) => 
 test("two and three rapid throws keep independent motion layers and commit every card", async ({
   page,
 }) => {
-  await page.goto("/renderer.html?landingHold=80&correctionDuration=80");
+  await page.goto("/renderer.html?slowDropMs=1000&landingHold=80&correctionDuration=80");
   const cardIds = await visibleFixtureCardIds(page, 3);
   for (const [index, cardId] of cardIds.entries()) {
     await flickCardByTouch(page, cardId, 200 + index);
