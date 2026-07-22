@@ -70,6 +70,20 @@ describe("gameplay check and completion flow", () => {
     expect(controller.model().session.checks).toBe(0);
   });
 
+  it("persists the physical landing rotation with the placement", () => {
+    const controller = createGameplayController({ level, manifest, seed: 1 });
+    expect(
+      controller.move({
+        cardId: "apple",
+        containerId: "food",
+        x: 5000,
+        y: 5000,
+        rotation: 1.25,
+      }),
+    ).toBe(true);
+    expect(controller.model().session.cards.apple?.rotation).toBe(1.25);
+  });
+
   it("marks errors without moving cards, supports correction and records completion", () => {
     const controller = createGameplayController({ level, manifest, seed: 2 });
     const listener = vi.fn();

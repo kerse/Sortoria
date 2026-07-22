@@ -5,7 +5,7 @@
 - **Статус:** P0-A–P0-D и P1 реализованы, автоматические проверки пройдены; P0-E ожидает физического Android playtest и подтверждения product owner.
 - **Приоритет:** **P0 / release blocker для игрового взаимодействия**.
 - **Источник обратной связи:** Кирилл, product owner, физическое Android-устройство, 2026-07-22.
-- **Артефакт для физической приёмки:** `apps/sortoria/android/app/build/outputs/apk/qa/app-qa.apk`, SHA-256 `8799F7063FF7D837B53E4D1DD13ED873B8AAF248C7283D0E0AAC1CB7BB2EF15E`.
+- **Артефакт для физической приёмки:** `apps/sortoria/android/app/build/outputs/apk/qa/app-qa.apk`, SHA-256 `9E3AC3506EB6573834460460F0E6B1005389D37A58B449C5FC64EF48AA8165AA`.
 
 ## Контекст
 

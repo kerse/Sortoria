@@ -75,11 +75,12 @@ describe("card interaction QA profile", () => {
     expect(QA_THUMB_FLICK_INERTIA_PROFILE).toEqual({
       enabled: true,
       sampleWindowMs: 90,
-      minimumReleaseVelocity: 0.2,
-      distanceGainMs: 280,
-      maximumDistance: 420,
-      maximumDurationMs: 300,
-      affectsTarget: true,
+      minimumReleaseVelocity: 0.16,
+      maximumReleaseVelocity: 7,
+      airDragPerSecond: 2,
+      minimumFlightDurationMs: 200,
+      maximumFlightDurationMs: 440,
+      maximumFlightDistance: 800,
     });
   });
 });

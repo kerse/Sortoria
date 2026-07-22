@@ -41,21 +41,95 @@ export function estimateReleaseVelocity(
   return { x, y, speed: Math.hypot(x, y) };
 }
 
-export function projectInertia(
+export type FlightProjection = Readonly<{
+  x: number;
+  y: number;
+  distance: number;
+  durationMs: number;
+  endVelocity: Velocity;
+}>;
+
+export function projectFlight(
   point: Readonly<{ x: number; y: number }>,
   velocity: Velocity,
   profile: DragInteractionProfile["inertia"],
-): Readonly<{ x: number; y: number; distance: number; durationMs: number }> {
+): FlightProjection {
   if (!profile.enabled || velocity.speed < profile.minimumReleaseVelocity)
-    return { ...point, distance: 0, durationMs: 0 };
-  const requestedDistance = velocity.speed * profile.distanceGainMs;
-  const distance = Math.min(profile.maximumDistance, Math.max(0, requestedDistance));
-  if (distance === 0 || velocity.speed === 0) return { ...point, distance: 0, durationMs: 0 };
+    return { ...point, distance: 0, durationMs: 0, endVelocity: { x: 0, y: 0, speed: 0 } };
+  const speedLimit = Math.max(profile.maximumReleaseVelocity, 0.001);
+  const speed = Math.min(velocity.speed, speedLimit);
+  const speedRatio = Math.min(1, speed / speedLimit);
+  let durationMs =
+    profile.minimumFlightDurationMs +
+    (profile.maximumFlightDurationMs - profile.minimumFlightDurationMs) * speedRatio;
+  const dragPerMs = profile.airDragPerSecond / 1000;
+  let distance =
+    dragPerMs > 0
+      ? (speed / dragPerMs) * (1 - Math.exp(-dragPerMs * durationMs))
+      : speed * durationMs;
+  if (distance > profile.maximumFlightDistance) {
+    distance = profile.maximumFlightDistance;
+    durationMs =
+      dragPerMs > 0
+        ? -Math.log(Math.max(0.000001, 1 - (distance * dragPerMs) / speed)) / dragPerMs
+        : distance / speed;
+  }
+  distance = Math.max(0, distance);
+  if (distance === 0 || velocity.speed === 0)
+    return { ...point, distance: 0, durationMs: 0, endVelocity: { x: 0, y: 0, speed: 0 } };
+  const directionX = velocity.x / velocity.speed;
+  const directionY = velocity.y / velocity.speed;
   const x = point.x + (velocity.x / velocity.speed) * distance;
   const y = point.y + (velocity.y / velocity.speed) * distance;
-  const durationMs = Math.min(
-    profile.maximumDurationMs,
-    Math.max(80, distance / Math.max(velocity.speed * 0.7, 0.001)),
+  const endSpeed = dragPerMs > 0 ? speed * Math.exp(-dragPerMs * durationMs) : speed;
+  return {
+    x,
+    y,
+    distance,
+    durationMs,
+    endVelocity: { x: directionX * endSpeed, y: directionY * endSpeed, speed: endSpeed },
+  };
+}
+
+export type SurfaceSlideProjection = Readonly<{
+  x: number;
+  y: number;
+  distance: number;
+  durationMs: number;
+  initialSpeed: number;
+  deceleration: number;
+}>;
+
+export function projectSurfaceSlide(
+  point: Readonly<{ x: number; y: number }>,
+  velocity: Velocity,
+  material: DragInteractionProfile["material"],
+): SurfaceSlideProjection {
+  const speed = velocity.speed * material.surfaceVelocityTransfer;
+  const stopped = { ...point, distance: 0, durationMs: 0, initialSpeed: 0, deceleration: 0 };
+  if (speed <= 0 || material.maximumSlideDistance <= 0 || material.maximumSlideDurationMs <= 0)
+    return stopped;
+  const deceleration = material.surfaceFriction;
+  let durationMs = Math.min(
+    material.maximumSlideDurationMs,
+    deceleration > 0 ? speed / deceleration : material.maximumSlideDurationMs,
   );
-  return { x, y, distance, durationMs };
+  let distance = speed * durationMs - 0.5 * deceleration * durationMs * durationMs;
+  if (distance > material.maximumSlideDistance) {
+    distance = material.maximumSlideDistance;
+    durationMs =
+      deceleration > 0
+        ? (speed - Math.sqrt(Math.max(0, speed * speed - 2 * deceleration * distance))) /
+          deceleration
+        : distance / speed;
+  }
+  if (distance <= 0 || velocity.speed === 0) return stopped;
+  return {
+    x: point.x + (velocity.x / velocity.speed) * distance,
+    y: point.y + (velocity.y / velocity.speed) * distance,
+    distance,
+    durationMs,
+    initialSpeed: speed,
+    deceleration,
+  };
 }

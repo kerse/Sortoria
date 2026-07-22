@@ -171,7 +171,7 @@ function moveCard(
   if (!isLogicalCoordinate(destination.x) || !isLogicalCoordinate(destination.y))
     return commandError(state, { code: "invalid_coordinate", subject: command.cardId });
   if (
-    !Number.isInteger(destination.rotation) ||
+    !Number.isFinite(destination.rotation) ||
     Math.abs(destination.rotation) > profile.maxRotation
   )
     return commandError(state, { code: "invalid_rotation", subject: command.cardId });

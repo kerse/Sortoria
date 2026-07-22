@@ -60,10 +60,10 @@
 
 .table-container__heading {
   position: absolute;
-  top: 0.45rem;
-  left: 0.6rem;
+  top: var(--table-card-safe-inset);
+  left: var(--table-card-safe-inset);
   z-index: 0;
-  max-width: calc(100% - 1.2rem);
+  max-width: calc(100% - 2 * var(--table-card-safe-inset));
   margin: 0;
   overflow: hidden;
   color: color-mix(in srgb, var(--color-text) 58%, transparent);

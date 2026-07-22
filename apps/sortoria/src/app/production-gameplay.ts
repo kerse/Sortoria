@@ -60,7 +60,7 @@ export async function startProductionGameplay(
   );
   const interactionProfiles = createCardInteractionProfileRuntime(
     qaMode ? window.localStorage : undefined,
-    "sortoria.qa.card-interaction.v1",
+    "sortoria.qa.card-interaction.v5",
     qaMode ? QA_CARD_INTERACTION_PROFILE : undefined,
   );
   const feedback = createWebFeedbackRuntime({

@@ -3,7 +3,8 @@ import {
   activationDistance,
   BASELINE_DRAG_INTERACTION_PROFILE,
   estimateReleaseVelocity,
-  projectInertia,
+  projectFlight,
+  projectSurfaceSlide,
 } from "../src/features/table/input/index.js";
 
 describe("card interaction physics", () => {
@@ -28,18 +29,57 @@ describe("card interaction physics", () => {
     expect(velocity.speed).toBeCloseTo(0.7);
   });
 
-  it("projects only releases above threshold and clamps distance and duration", () => {
+  it("projects only releases above threshold and smoothly bounds flight", () => {
     const inertia = BASELINE_DRAG_INTERACTION_PROFILE.inertia;
-    expect(projectInertia({ x: 4, y: 7 }, { x: 0.1, y: 0, speed: 0.1 }, inertia)).toEqual({
+    expect(projectFlight({ x: 4, y: 7 }, { x: 0.1, y: 0, speed: 0.1 }, inertia)).toEqual({
       x: 4,
       y: 7,
       distance: 0,
       durationMs: 0,
+      endVelocity: { x: 0, y: 0, speed: 0 },
     });
-    const projected = projectInertia({ x: 0, y: 0 }, { x: 4, y: 0, speed: 4 }, inertia);
-    expect(projected.x).toBe(inertia.maximumDistance);
+    const projected = projectFlight({ x: 0, y: 0 }, { x: 40, y: 0, speed: 40 }, inertia);
+    expect(projected.x).toBe(inertia.maximumFlightDistance);
     expect(projected.y).toBe(0);
-    expect(projected.distance).toBe(inertia.maximumDistance);
-    expect(projected.durationMs).toBeLessThanOrEqual(inertia.maximumDurationMs);
+    expect(projected.distance).toBe(inertia.maximumFlightDistance);
+    expect(projected.durationMs).toBeLessThanOrEqual(inertia.maximumFlightDurationMs);
+    expect(projected.endVelocity.speed).toBeLessThan(inertia.maximumReleaseVelocity);
+  });
+
+  it("converts residual flight velocity into a friction-limited surface slide", () => {
+    const material = BASELINE_DRAG_INTERACTION_PROFILE.material;
+    const slide = projectSurfaceSlide({ x: 10, y: 20 }, { x: 1, y: 0, speed: 1 }, material);
+    expect(slide.x).toBeGreaterThan(10);
+    expect(slide.y).toBe(20);
+    expect(slide.distance).toBeLessThanOrEqual(material.maximumSlideDistance);
+    expect(slide.durationMs).toBeLessThanOrEqual(material.maximumSlideDurationMs);
+  });
+
+  it("keeps a moderate landing visibly sliding without adding fixed distance", () => {
+    const material = BASELINE_DRAG_INTERACTION_PROFILE.material;
+    const slide = projectSurfaceSlide({ x: 0, y: 0 }, { x: 0.5, y: 0, speed: 0.5 }, material);
+    expect(slide.distance).toBeGreaterThan(30);
+    expect(slide.durationMs).toBeGreaterThan(120);
+  });
+
+  it("slides farther when more flight velocity reaches the table", () => {
+    const material = BASELINE_DRAG_INTERACTION_PROFILE.material;
+    const slow = projectSurfaceSlide({ x: 0, y: 0 }, { x: 0.4, y: 0, speed: 0.4 }, material);
+    const medium = projectSurfaceSlide({ x: 0, y: 0 }, { x: 0.8, y: 0, speed: 0.8 }, material);
+    const fast = projectSurfaceSlide({ x: 0, y: 0 }, { x: 1.2, y: 0, speed: 1.2 }, material);
+    expect(medium.distance).toBeGreaterThan(slow.distance * 2);
+    expect(fast.distance).toBeGreaterThan(medium.distance);
+    expect(fast.durationMs).toBeGreaterThan(medium.durationMs);
+  });
+
+  it("preserves monotonic residual momentum across increasingly strong throws", () => {
+    const inertia = BASELINE_DRAG_INTERACTION_PROFILE.inertia;
+    const material = BASELINE_DRAG_INTERACTION_PROFILE.material;
+    const distances = [0.8, 1.6, 3.2, 6].map((speed) => {
+      const flight = projectFlight({ x: 0, y: 0 }, { x: speed, y: 0, speed }, inertia);
+      return projectSurfaceSlide(flight, flight.endVelocity, material).distance;
+    });
+    expect(distances).toEqual([...distances].sort((left, right) => left - right));
+    expect(distances.at(-1)).toBeGreaterThan((distances[0] ?? 0) * 4);
   });
 });

@@ -3,6 +3,7 @@ export type DropIntent = Readonly<{
   containerId: string;
   x: number;
   y: number;
+  rotation?: number;
 }>;
 
 export type DropContext = Readonly<{ signal: AbortSignal }>;
@@ -16,16 +17,26 @@ export type DragInteractionProfile = Readonly<{
     enabled: boolean;
     sampleWindowMs: number;
     minimumReleaseVelocity: number;
-    distanceGainMs: number;
-    maximumDistance: number;
-    maximumDurationMs: number;
-    affectsTarget: boolean;
+    maximumReleaseVelocity: number;
+    airDragPerSecond: number;
+    minimumFlightDurationMs: number;
+    maximumFlightDurationMs: number;
+    maximumFlightDistance: number;
+  }>;
+  material: Readonly<{
+    liftScale: number;
+    placementRotationJitterDegrees: number;
+    throwRotationJitterDegrees: number;
+    surfaceVelocityTransfer: number;
+    surfaceFriction: number;
+    maximumSlideDistance: number;
+    maximumSlideDurationMs: number;
   }>;
   correction: Readonly<{
-    landingDistance: number;
-    landingDurationMs: number;
     landingHoldMs: number;
-    durationMs: number;
+    speed: number;
+    minimumDurationMs: number;
+    maximumDurationMs: number;
   }>;
 }>;
 
@@ -34,24 +45,35 @@ export const BASELINE_DRAG_INTERACTION_PROFILE: DragInteractionProfile = Object.
   followMode: "direct",
   inertia: Object.freeze({
     enabled: true,
-    sampleWindowMs: 70,
-    minimumReleaseVelocity: 0.4,
-    distanceGainMs: 140,
-    maximumDistance: 160,
-    maximumDurationMs: 160,
-    affectsTarget: true,
+    sampleWindowMs: 90,
+    minimumReleaseVelocity: 0.18,
+    maximumReleaseVelocity: 6,
+    airDragPerSecond: 2.2,
+    minimumFlightDurationMs: 180,
+    maximumFlightDurationMs: 420,
+    maximumFlightDistance: 700,
+  }),
+  material: Object.freeze({
+    liftScale: 0.055,
+    placementRotationJitterDegrees: 0.6,
+    throwRotationJitterDegrees: 2.4,
+    surfaceVelocityTransfer: 1,
+    surfaceFriction: 0.0035,
+    maximumSlideDistance: 280,
+    maximumSlideDurationMs: 400,
   }),
   correction: Object.freeze({
-    landingDistance: 18,
-    landingDurationMs: 120,
-    landingHoldMs: 140,
-    durationMs: 220,
+    landingHoldMs: 300,
+    speed: 0.75,
+    minimumDurationMs: 260,
+    maximumDurationMs: 900,
   }),
 });
 
 export type DragFeedback =
   | Readonly<{ type: "drag_started"; cardId: string }>
   | Readonly<{ type: "drop_target_changed"; cardId: string; containerId: string | null }>
+  | Readonly<{ type: "card_landed"; cardId: string }>
   | Readonly<{ type: "drop_committed"; cardId: string; containerId: string }>
   | Readonly<{ type: "drop_rejected"; cardId: string; reason: "miss" | "handler" }>
   | Readonly<{ type: "drag_cancelled"; cardId: string }>;

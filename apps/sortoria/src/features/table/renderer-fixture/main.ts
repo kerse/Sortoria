@@ -16,14 +16,8 @@ const unsafe = parameters.get("unsafe") === "1";
 const slowDrop = parameters.get("slowDrop") === "1";
 const rejectDrop = parameters.get("rejectDrop") === "1";
 const inertiaEnabled = parameters.get("inertia") !== "0";
-const landingDistanceParameter = parameters.get("landingDistance");
-const landingDurationParameter = parameters.get("landingDuration");
 const landingHoldParameter = parameters.get("landingHold");
 const correctionDurationParameter = parameters.get("correctionDuration");
-const landingDistance =
-  landingDistanceParameter === null ? Number.NaN : Number(landingDistanceParameter);
-const landingDuration =
-  landingDurationParameter === null ? Number.NaN : Number(landingDurationParameter);
 const landingHold = landingHoldParameter === null ? Number.NaN : Number(landingHoldParameter);
 const correctionDuration =
   correctionDurationParameter === null ? Number.NaN : Number(correctionDurationParameter);
@@ -133,19 +127,18 @@ const controller = createDragController({
   profile: {
     ...BASELINE_DRAG_INTERACTION_PROFILE,
     inertia: { ...BASELINE_DRAG_INTERACTION_PROFILE.inertia, enabled: inertiaEnabled },
+    material: BASELINE_DRAG_INTERACTION_PROFILE.material,
     correction: {
-      landingDistance: Number.isFinite(landingDistance)
-        ? landingDistance
-        : BASELINE_DRAG_INTERACTION_PROFILE.correction.landingDistance,
-      landingDurationMs: Number.isFinite(landingDuration)
-        ? landingDuration
-        : BASELINE_DRAG_INTERACTION_PROFILE.correction.landingDurationMs,
       landingHoldMs: Number.isFinite(landingHold)
         ? landingHold
         : BASELINE_DRAG_INTERACTION_PROFILE.correction.landingHoldMs,
-      durationMs: Number.isFinite(correctionDuration)
+      speed: BASELINE_DRAG_INTERACTION_PROFILE.correction.speed,
+      minimumDurationMs: Number.isFinite(correctionDuration)
         ? correctionDuration
-        : BASELINE_DRAG_INTERACTION_PROFILE.correction.durationMs,
+        : BASELINE_DRAG_INTERACTION_PROFILE.correction.minimumDurationMs,
+      maximumDurationMs: Number.isFinite(correctionDuration)
+        ? correctionDuration
+        : BASELINE_DRAG_INTERACTION_PROFILE.correction.maximumDurationMs,
     },
   },
   feedback: { notify: (feedback) => dragEvents.push(feedback) },
@@ -160,6 +153,7 @@ const controller = createDragController({
         ...session.cards,
         [intent.cardId]: {
           ...current,
+          rotation: intent.rotation ?? current.rotation,
           placement: {
             containerId: intent.containerId,
             x: intent.x,

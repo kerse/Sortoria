@@ -8,13 +8,13 @@ import {
 } from "../features/table/input/index.js";
 
 export type CardInteractionProfile = Readonly<{
-  schemaVersion: 1;
+  schemaVersion: 5;
   drag: DragInteractionProfile;
   haptics: CardHapticProfile;
 }>;
 
 export const PRODUCTION_CARD_INTERACTION_PROFILE: CardInteractionProfile = Object.freeze({
-  schemaVersion: 1,
+  schemaVersion: 5,
   drag: Object.freeze({
     ...BASELINE_DRAG_INTERACTION_PROFILE,
     inertia: Object.freeze({ ...BASELINE_DRAG_INTERACTION_PROFILE.inertia, enabled: false }),
@@ -23,7 +23,7 @@ export const PRODUCTION_CARD_INTERACTION_PROFILE: CardInteractionProfile = Objec
 });
 
 export const QA_CARD_INTERACTION_PROFILE: CardInteractionProfile = Object.freeze({
-  schemaVersion: 1,
+  schemaVersion: 5,
   drag: BASELINE_DRAG_INTERACTION_PROFILE,
   haptics: BASELINE_CARD_HAPTIC_PROFILE,
 });
@@ -31,11 +31,12 @@ export const QA_CARD_INTERACTION_PROFILE: CardInteractionProfile = Object.freeze
 export const QA_THUMB_FLICK_INERTIA_PROFILE: DragInteractionProfile["inertia"] = Object.freeze({
   enabled: true,
   sampleWindowMs: 90,
-  minimumReleaseVelocity: 0.2,
-  distanceGainMs: 280,
-  maximumDistance: 420,
-  maximumDurationMs: 300,
-  affectsTarget: true,
+  minimumReleaseVelocity: 0.16,
+  maximumReleaseVelocity: 7,
+  airDragPerSecond: 2,
+  minimumFlightDurationMs: 200,
+  maximumFlightDurationMs: 440,
+  maximumFlightDistance: 800,
 });
 
 export interface CardInteractionProfileRuntime {
@@ -62,6 +63,7 @@ function decodeProfile(value: unknown): CardInteractionProfile | null {
       activationDistance?: Record<string, unknown>;
       followMode?: unknown;
       inertia?: Record<string, unknown>;
+      material?: Record<string, unknown>;
       correction?: Record<string, unknown>;
     };
     haptics?: Record<string, unknown>;
@@ -71,7 +73,7 @@ function decodeProfile(value: unknown): CardInteractionProfile | null {
   const correction = candidate.drag?.correction;
   const haptics = candidate.haptics;
   if (
-    candidate.schemaVersion !== 1 ||
+    candidate.schemaVersion !== 5 ||
     !activation ||
     !inertia ||
     !correction ||
@@ -83,14 +85,25 @@ function decodeProfile(value: unknown): CardInteractionProfile | null {
     typeof inertia.enabled !== "boolean" ||
     !numberIn(inertia.sampleWindowMs, 10, 250) ||
     !numberIn(inertia.minimumReleaseVelocity, 0, 5) ||
-    !numberIn(inertia.distanceGainMs, 0, 500) ||
-    !numberIn(inertia.maximumDistance, 0, 500) ||
-    !numberIn(inertia.maximumDurationMs, 0, 1000) ||
-    typeof inertia.affectsTarget !== "boolean" ||
-    !numberIn(correction.landingDistance, 0, 80) ||
-    !numberIn(correction.landingDurationMs, 0, 500) ||
+    !numberIn(inertia.maximumReleaseVelocity, 0.1, 10) ||
+    !numberIn(inertia.airDragPerSecond, 0, 20) ||
+    !numberIn(inertia.minimumFlightDurationMs, 0, 1000) ||
+    !numberIn(inertia.maximumFlightDurationMs, 0, 1200) ||
+    inertia.maximumFlightDurationMs < inertia.minimumFlightDurationMs ||
+    !numberIn(inertia.maximumFlightDistance, 0, 800) ||
+    !candidate.drag?.material ||
+    !numberIn(candidate.drag.material.liftScale, 0, 0.2) ||
+    !numberIn(candidate.drag.material.placementRotationJitterDegrees, 0, 5) ||
+    !numberIn(candidate.drag.material.throwRotationJitterDegrees, 0, 10) ||
+    !numberIn(candidate.drag.material.surfaceVelocityTransfer, 0, 1) ||
+    !numberIn(candidate.drag.material.surfaceFriction, 0, 0.02) ||
+    !numberIn(candidate.drag.material.maximumSlideDistance, 0, 300) ||
+    !numberIn(candidate.drag.material.maximumSlideDurationMs, 0, 1000) ||
     !numberIn(correction.landingHoldMs, 0, 500) ||
-    !numberIn(correction.durationMs, 0, 800) ||
+    !numberIn(correction.speed, 0.1, 5) ||
+    !numberIn(correction.minimumDurationMs, 0, 1000) ||
+    !numberIn(correction.maximumDurationMs, 0, 1500) ||
+    correction.maximumDurationMs < correction.minimumDurationMs ||
     !["off", "selection", "light"].includes(String(haptics.lift)) ||
     !["off", "selection"].includes(String(haptics.dropTarget)) ||
     !["off", "selection", "light", "medium"].includes(String(haptics.drop)) ||
@@ -98,7 +111,7 @@ function decodeProfile(value: unknown): CardInteractionProfile | null {
   )
     return null;
   return {
-    schemaVersion: 1,
+    schemaVersion: 5,
     drag: {
       activationDistance: {
         touch: activation.touch,
@@ -110,16 +123,26 @@ function decodeProfile(value: unknown): CardInteractionProfile | null {
         enabled: inertia.enabled,
         sampleWindowMs: inertia.sampleWindowMs,
         minimumReleaseVelocity: inertia.minimumReleaseVelocity,
-        distanceGainMs: inertia.distanceGainMs,
-        maximumDistance: inertia.maximumDistance,
-        maximumDurationMs: inertia.maximumDurationMs,
-        affectsTarget: inertia.affectsTarget,
+        maximumReleaseVelocity: inertia.maximumReleaseVelocity,
+        airDragPerSecond: inertia.airDragPerSecond,
+        minimumFlightDurationMs: inertia.minimumFlightDurationMs,
+        maximumFlightDurationMs: inertia.maximumFlightDurationMs,
+        maximumFlightDistance: inertia.maximumFlightDistance,
+      },
+      material: {
+        liftScale: candidate.drag.material.liftScale,
+        placementRotationJitterDegrees: candidate.drag.material.placementRotationJitterDegrees,
+        throwRotationJitterDegrees: candidate.drag.material.throwRotationJitterDegrees,
+        surfaceVelocityTransfer: candidate.drag.material.surfaceVelocityTransfer,
+        surfaceFriction: candidate.drag.material.surfaceFriction,
+        maximumSlideDistance: candidate.drag.material.maximumSlideDistance,
+        maximumSlideDurationMs: candidate.drag.material.maximumSlideDurationMs,
       },
       correction: {
-        landingDistance: correction.landingDistance,
-        landingDurationMs: correction.landingDurationMs,
         landingHoldMs: correction.landingHoldMs,
-        durationMs: correction.durationMs,
+        speed: correction.speed,
+        minimumDurationMs: correction.minimumDurationMs,
+        maximumDurationMs: correction.maximumDurationMs,
       },
     },
     haptics: {
@@ -137,7 +160,7 @@ function cloneProfile(source: CardInteractionProfile): CardInteractionProfile {
 
 export function createCardInteractionProfileRuntime(
   storage?: StorageLike,
-  key = "sortoria.qa.card-interaction.v1",
+  key = "sortoria.qa.card-interaction.v5",
   baseline: CardInteractionProfile = PRODUCTION_CARD_INTERACTION_PROFILE,
 ): CardInteractionProfileRuntime {
   const resetProfile = cloneProfile(baseline);

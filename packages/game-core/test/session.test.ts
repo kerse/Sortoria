@@ -81,14 +81,14 @@ describe("session commands", () => {
     const result = dispatchSession(before, level, {
       type: "move_card",
       cardId: "card_0",
-      destination: { containerId: "left", x: 2500, y: 7500, rotation: -3 },
+      destination: { containerId: "left", x: 2500, y: 7500, rotation: -3.25 },
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(before.cards.card_0?.placement.containerId).toBe("table");
     expect(result.state.cards.card_0).toEqual({
       placement: { containerId: "left", x: 2500, y: 7500, z: 0 },
-      rotation: -3,
+      rotation: -3.25,
     });
     expect(result.state.cards.card_1).toBe(sibling);
     expect(result.events).toEqual([{ type: "card_moved", cardId: "card_0", containerId: "left" }]);

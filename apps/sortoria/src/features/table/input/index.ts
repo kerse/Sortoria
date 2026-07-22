@@ -6,7 +6,8 @@ export {
   activationDistance,
   dragPointerType,
   estimateReleaseVelocity,
-  projectInertia,
+  projectFlight,
+  projectSurfaceSlide,
   type PointerSample,
   type Velocity,
 } from "./physics.js";

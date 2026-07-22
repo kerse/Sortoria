@@ -2,8 +2,11 @@ import { resolveCssLength, unprojectPlacement } from "../rendering/geometry.js";
 import {
   activationDistance,
   estimateReleaseVelocity,
-  projectInertia,
+  projectFlight,
+  projectSurfaceSlide,
+  type FlightProjection,
   type PointerSample,
+  type SurfaceSlideProjection,
 } from "./physics.js";
 import {
   BASELINE_DRAG_INTERACTION_PROFILE,
@@ -19,6 +22,8 @@ type DropTarget = Readonly<{
   surface: HTMLElement;
 }>;
 
+const MAX_RESTING_ROTATION_DEGREES = 8;
+
 type ActiveDrag = {
   pointerId: number;
   pointerType: string;
@@ -26,13 +31,17 @@ type ActiveDrag = {
   card: HTMLElement;
   startX: number;
   startY: number;
-  offsetX: number;
-  offsetY: number;
-  origin: DOMRect;
+  cardWidth: number;
+  cardHeight: number;
+  layerLeft: number;
+  layerTop: number;
   currentX: number;
   currentY: number;
   renderedX: number;
   renderedY: number;
+  renderedHeight: number;
+  renderedRotation: number;
+  renderedScale: number;
   dragging: boolean;
   samples: PointerSample[];
   layer?: HTMLElement | undefined;
@@ -40,6 +49,8 @@ type ActiveDrag = {
   notifiedTargetId?: string | undefined;
   abortController?: AbortController | undefined;
   followFrame?: number | undefined;
+  baseRotation: number;
+  settledRotation?: number | undefined;
 };
 
 function targetAt(document: Document, x: number, y: number): DropTarget | null {
@@ -58,23 +69,89 @@ function targetAt(document: Document, x: number, y: number): DropTarget | null {
   return entry ? { containerId: entry[0], surface: entry[1] } : null;
 }
 
+function allDropTargets(root: HTMLElement): readonly DropTarget[] {
+  const targets: DropTarget[] = [];
+  for (const surface of root.querySelectorAll<HTMLElement>("[data-cards-for]")) {
+    const container = surface.closest<HTMLElement>("[data-container-id]");
+    const containerId = container?.dataset.containerId;
+    if (containerId) targets.push({ containerId, surface });
+  }
+  return targets;
+}
+
+function overlapRatio(
+  active: ActiveDrag,
+  point: Readonly<{ x: number; y: number }>,
+  target: DropTarget,
+): number {
+  const left = active.layerLeft + point.x - active.startX;
+  const top = active.layerTop + point.y - active.startY;
+  const card = {
+    left,
+    top,
+    right: left + active.cardWidth,
+    bottom: top + active.cardHeight,
+  };
+  const surface = target.surface.getBoundingClientRect();
+  const width = Math.max(
+    0,
+    Math.min(card.right, surface.right) - Math.max(card.left, surface.left),
+  );
+  const height = Math.max(
+    0,
+    Math.min(card.bottom, surface.bottom) - Math.max(card.top, surface.top),
+  );
+  const area = active.cardWidth * active.cardHeight;
+  return area > 0 ? (width * height) / area : 0;
+}
+
+function resolveRestingTarget(
+  root: HTMLElement,
+  active: ActiveDrag,
+  point: Readonly<{ x: number; y: number }>,
+): Readonly<{ target: DropTarget; overlap: number }> | null {
+  const targets = allDropTargets(root);
+  let majority: Readonly<{ target: DropTarget; overlap: number }> | null = null;
+  let ambiguous = false;
+  for (const target of targets) {
+    const overlap = overlapRatio(active, point, target);
+    if (overlap <= 0.5) continue;
+    if (!majority || overlap > majority.overlap + 0.0001) {
+      majority = { target, overlap };
+      ambiguous = false;
+    } else if (Math.abs(overlap - majority.overlap) <= 0.0001) ambiguous = true;
+  }
+  if (majority && !ambiguous) return majority;
+  let nearest: Readonly<{ target: DropTarget; overlap: number; distance: number }> | null = null;
+  for (const target of targets) {
+    const corrected = clampPointerToTarget(active, target, point);
+    const distance = Math.hypot(corrected.x - point.x, corrected.y - point.y);
+    const overlap = overlapRatio(active, point, target);
+    if (!nearest || distance < nearest.distance) nearest = { target, overlap, distance };
+  }
+  return nearest ? { target: nearest.target, overlap: nearest.overlap } : null;
+}
+
 function dropIntent(active: ActiveDrag, target: DropTarget): DropIntent {
   const bounds = target.surface.getBoundingClientRect();
   const safeInset = Math.max(0, resolveCssLength(target.surface, "--table-card-safe-inset"));
+  const left = active.layerLeft + active.currentX - active.startX;
+  const top = active.layerTop + active.currentY - active.startY;
   const logical = unprojectPlacement(
-    active.currentX - active.offsetX - bounds.left - safeInset,
-    active.currentY - active.offsetY - bounds.top - safeInset,
+    left - bounds.left - safeInset,
+    top - bounds.top - safeInset,
     {
       width: Math.max(0, bounds.width - 2 * safeInset),
       height: Math.max(0, bounds.height - 2 * safeInset),
     },
-    { width: active.origin.width, height: active.origin.height },
+    { width: active.cardWidth, height: active.cardHeight },
   );
   return {
     cardId: active.cardId,
     containerId: target.containerId,
     x: logical.x,
     y: logical.y,
+    rotation: active.settledRotation ?? active.baseRotation,
   };
 }
 
@@ -86,10 +163,10 @@ function createLayer(document: Document, active: ActiveDrag): HTMLElement {
   layer.dataset.dragLayerFor = active.cardId;
   layer.setAttribute("aria-hidden", "true");
   layer.classList.add("table-drag-layer");
-  layer.style.left = `${active.origin.left}px`;
-  layer.style.top = `${active.origin.top}px`;
-  layer.style.width = `${active.origin.width}px`;
-  layer.style.height = `${active.origin.height}px`;
+  layer.style.left = `${active.layerLeft}px`;
+  layer.style.top = `${active.layerTop}px`;
+  layer.style.width = `${active.cardWidth}px`;
+  layer.style.height = `${active.cardHeight}px`;
   document.body.append(layer);
   return layer;
 }
@@ -103,17 +180,45 @@ function validateProfile(profile: DragInteractionProfile): void {
     finiteNonNegative(distance, `${pointer} activation distance`);
   finiteNonNegative(profile.inertia.sampleWindowMs, "velocity sample window");
   finiteNonNegative(profile.inertia.minimumReleaseVelocity, "minimum release velocity");
-  finiteNonNegative(profile.inertia.distanceGainMs, "inertia distance gain");
-  finiteNonNegative(profile.inertia.maximumDistance, "maximum inertia distance");
-  finiteNonNegative(profile.inertia.maximumDurationMs, "maximum settle duration");
-  finiteNonNegative(profile.correction.landingDistance, "landing distance");
-  finiteNonNegative(profile.correction.landingDurationMs, "landing duration");
+  finiteNonNegative(profile.inertia.maximumReleaseVelocity, "maximum release velocity");
+  finiteNonNegative(profile.inertia.airDragPerSecond, "air drag");
+  finiteNonNegative(profile.inertia.minimumFlightDurationMs, "minimum flight duration");
+  finiteNonNegative(profile.inertia.maximumFlightDurationMs, "maximum flight duration");
+  finiteNonNegative(profile.inertia.maximumFlightDistance, "maximum flight distance");
+  for (const [name, value] of Object.entries(profile.material)) finiteNonNegative(value, name);
   finiteNonNegative(profile.correction.landingHoldMs, "landing hold");
-  finiteNonNegative(profile.correction.durationMs, "correction duration");
+  finiteNonNegative(profile.correction.speed, "correction speed");
+  finiteNonNegative(profile.correction.minimumDurationMs, "minimum correction duration");
+  finiteNonNegative(profile.correction.maximumDurationMs, "maximum correction duration");
 }
 
-function transformFor(active: ActiveDrag, x: number, y: number): string {
-  return `translate3d(${x - active.startX}px, ${y - active.startY}px, 0)`;
+function transformFor(
+  active: ActiveDrag,
+  x: number,
+  y: number,
+  rotation: number,
+  scale = 1,
+): string {
+  return `translate3d(${x - active.startX}px, ${y - active.startY}px, 0) rotate(${rotation}deg) scale(${scale})`;
+}
+
+function readRotation(card: HTMLElement): number {
+  const value =
+    card.style.getPropertyValue("--card-rotation") ||
+    card.ownerDocument.defaultView?.getComputedStyle(card).getPropertyValue("--card-rotation") ||
+    "0";
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function randomRotationDelta(cardId: string, sequence: number, range: number): number {
+  let hash = sequence | 0;
+  for (let index = 0; index < cardId.length; index += 1)
+    hash = Math.imul(hash ^ (cardId.charCodeAt(index) || 0), 16777619);
+  const unit = ((hash >>> 0) % 10001) / 10000;
+  const direction = unit < 0.5 ? -1 : 1;
+  const magnitude = Math.max(0.8, range * (0.55 + 0.45 * Math.abs(unit * 2 - 1)));
+  return direction * magnitude;
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
@@ -130,13 +235,13 @@ function clampPointerToTarget(
   return {
     x: clamp(
       point.x,
-      bounds.left + inset + active.offsetX,
-      bounds.right - inset - (active.origin.width - active.offsetX),
+      active.startX + bounds.left + inset - active.layerLeft,
+      active.startX + bounds.right - inset - active.cardWidth - active.layerLeft,
     ),
     y: clamp(
       point.y,
-      bounds.top + inset + active.offsetY,
-      bounds.bottom - inset - (active.origin.height - active.offsetY),
+      active.startY + bounds.top + inset - active.layerTop,
+      active.startY + bounds.bottom - inset - active.cardHeight - active.layerTop,
     ),
   };
 }
@@ -159,6 +264,7 @@ class PointerDragController implements DragController {
   #finishing: ActiveDrag | null = null;
   #lastFeedbackAt = Number.NEGATIVE_INFINITY;
   #scrollFrame = 0;
+  #dropSequence = 0;
   #suppressClick: Readonly<{ cardId: string; until: number }> | null = null;
 
   constructor(options: DragControllerOptions) {
@@ -266,6 +372,11 @@ class PointerDragController implements DragController {
     if (!card || !cardId || !this.#options.root.contains(card)) return;
     if (this.#options.canStart && !this.#options.canStart(cardId)) return;
     const origin = card.getBoundingClientRect();
+    const cardWidth = card.offsetWidth || origin.width;
+    const cardHeight = card.offsetHeight || origin.height;
+    const centerX = origin.left + origin.width / 2;
+    const centerY = origin.top + origin.height / 2;
+    const baseRotation = readRotation(card);
     const active: ActiveDrag = {
       pointerId: event.pointerId,
       pointerType: event.pointerType,
@@ -273,15 +384,20 @@ class PointerDragController implements DragController {
       card,
       startX: event.clientX,
       startY: event.clientY,
-      offsetX: event.clientX - origin.left,
-      offsetY: event.clientY - origin.top,
-      origin,
+      cardWidth,
+      cardHeight,
+      layerLeft: centerX - cardWidth / 2,
+      layerTop: centerY - cardHeight / 2,
       currentX: event.clientX,
       currentY: event.clientY,
       renderedX: event.clientX,
       renderedY: event.clientY,
+      renderedHeight: 0,
+      renderedRotation: 0,
+      renderedScale: 1,
       dragging: false,
       samples: [],
+      baseRotation,
     };
     this.#recordEvent(active, event);
     this.#active = active;
@@ -299,13 +415,35 @@ class PointerDragController implements DragController {
     active.card.setAttribute("aria-grabbed", "true");
     this.#suppressClick = { cardId: active.cardId, until: performance.now() + 700 };
     this.#notify({ type: "drag_started", cardId: active.cardId }, true);
+    this.#setLayerPose(active, active.currentX, active.currentY, 1, active.baseRotation, "held");
   }
 
-  #setLayerPosition(active: ActiveDrag, x: number, y: number): void {
+  #setLayerPose(
+    active: ActiveDrag,
+    x: number,
+    y: number,
+    height: number,
+    rotation: number,
+    phase: "held" | "flight" | "slide" | "hold" | "correction",
+    explicitScale?: number,
+  ): void {
     if (!active.layer) return;
     active.renderedX = x;
     active.renderedY = y;
-    active.layer.style.transform = transformFor(active, x, y);
+    active.renderedHeight = height;
+    active.renderedRotation = rotation;
+    const material = this.#profile().material;
+    const scale = explicitScale ?? 1 + material.liftScale * height;
+    active.renderedScale = scale;
+    active.layer.style.transform = transformFor(active, x, y, rotation, scale);
+    active.layer.style.rotate = "none";
+    active.layer.style.setProperty("--drag-rotation", String(rotation));
+    active.layer.style.boxShadow =
+      height <= 0
+        ? "var(--elevation-resting)"
+        : `0 ${1 + height * 21}px ${2 + height * 36}px rgb(37 26 21 / ${18 + height * 14}%)`;
+    active.layer.dataset.motionPhase = phase;
+    active.layer.style.setProperty("--drag-height", String(height));
   }
 
   #moveLayer(active: ActiveDrag, forceDirect = false): void {
@@ -315,13 +453,13 @@ class PointerDragController implements DragController {
       const view = this.#options.document.defaultView;
       if (active.followFrame && view) view.cancelAnimationFrame(active.followFrame);
       active.followFrame = undefined;
-      this.#setLayerPosition(active, active.currentX, active.currentY);
+      this.#setLayerPose(active, active.currentX, active.currentY, 1, active.baseRotation, "held");
       return;
     }
     if (active.followFrame) return;
     const view = this.#options.document.defaultView;
     if (!view) {
-      this.#setLayerPosition(active, active.currentX, active.currentY);
+      this.#setLayerPose(active, active.currentX, active.currentY, 1, active.baseRotation, "held");
       return;
     }
     const tick = (): void => {
@@ -329,7 +467,7 @@ class PointerDragController implements DragController {
       if (this.#active !== active || !active.layer) return;
       const x = active.renderedX + (active.currentX - active.renderedX) * 0.45;
       const y = active.renderedY + (active.currentY - active.renderedY) * 0.45;
-      this.#setLayerPosition(active, x, y);
+      this.#setLayerPose(active, x, y, 1, active.baseRotation, "held");
       if (Math.hypot(active.currentX - x, active.currentY - y) > 0.5)
         active.followFrame = view.requestAnimationFrame(tick);
     };
@@ -404,60 +542,194 @@ class PointerDragController implements DragController {
       selection.removeAllRanges();
   }
 
-  #cleanup(active: ActiveDrag): void {
+  #cleanup(active: ActiveDrag, committed = false): void {
     this.#stopAutoScroll();
     const view = this.#options.document.defaultView;
     if (active.followFrame && view) view.cancelAnimationFrame(active.followFrame);
     active.followFrame = undefined;
+    if (committed) active.card.dataset.dragHandoff = "true";
     active.layer?.remove();
     delete active.card.dataset.dragging;
     active.card.removeAttribute("aria-grabbed");
     this.#clearCardSelection(active);
     this.#releaseCapture(active);
+    if (committed && view) {
+      view.requestAnimationFrame(() => {
+        view.requestAnimationFrame(() => {
+          delete active.card.dataset.dragHandoff;
+        });
+      });
+    } else delete active.card.dataset.dragHandoff;
   }
 
-  async #animateLayer(
+  async #animatePose(
     active: ActiveDrag,
     end: Readonly<{ x: number; y: number }>,
     durationMs: number,
     signal: AbortSignal,
-    easing = "cubic-bezier(0.16, 1, 0.3, 1)",
+    options: Readonly<{
+      height: number;
+      rotation: number;
+      phase: "flight" | "slide" | "correction";
+      scale?: number;
+      easing?: (progress: number) => number;
+    }>,
   ): Promise<void> {
-    const layer = active.layer;
-    if (!layer) return;
-    const finalTransform = transformFor(active, end.x, end.y);
-    const initialTransform =
-      layer.style.transform || transformFor(active, active.currentX, active.currentY);
-    if (durationMs <= 0 || typeof layer.animate !== "function") {
-      layer.style.transform = finalTransform;
+    const view = this.#options.document.defaultView;
+    if (!active.layer || !view || durationMs <= 0) {
+      this.#setLayerPose(
+        active,
+        end.x,
+        end.y,
+        options.height,
+        options.rotation,
+        options.phase,
+        options.scale,
+      );
       return;
     }
-    const animation = layer.animate(
-      [{ transform: initialTransform }, { transform: finalTransform }],
-      { duration: durationMs, easing, fill: "forwards" },
-    );
-    const cancel = (): void => animation.cancel();
-    signal.addEventListener("abort", cancel, { once: true });
-    try {
-      await animation.finished;
-      if (!signal.aborted) layer.style.transform = finalTransform;
-    } catch {
-      // Cancellation/disposal is a valid cleanup route.
-    } finally {
-      signal.removeEventListener("abort", cancel);
-    }
+    const start = {
+      x: active.renderedX,
+      y: active.renderedY,
+      height: active.renderedHeight,
+      rotation: active.renderedRotation,
+      scale: active.renderedScale,
+    };
+    const ease = options.easing ?? ((progress: number) => 1 - (1 - progress) ** 3);
+    await new Promise<void>((resolve) => {
+      const started = performance.now();
+      let frame = 0;
+      const finish = (): void => {
+        signal.removeEventListener("abort", cancel);
+        if (frame) view.cancelAnimationFrame(frame);
+        resolve();
+      };
+      const cancel = (): void => finish();
+      const tick = (now: number): void => {
+        if (signal.aborted) {
+          finish();
+          return;
+        }
+        const raw = Math.min(1, Math.max(0, (now - started) / durationMs));
+        const progress = ease(raw);
+        this.#setLayerPose(
+          active,
+          start.x + (end.x - start.x) * progress,
+          start.y + (end.y - start.y) * progress,
+          start.height + (options.height - start.height) * raw,
+          start.rotation + (options.rotation - start.rotation) * progress,
+          options.phase,
+          options.scale === undefined
+            ? undefined
+            : start.scale + (options.scale - start.scale) * progress,
+        );
+        if (raw >= 1) {
+          finish();
+          return;
+        }
+        frame = view.requestAnimationFrame(tick);
+      };
+      signal.addEventListener("abort", cancel, { once: true });
+      frame = view.requestAnimationFrame(tick);
+    });
   }
 
-  async #animateReturn(active: ActiveDrag, signal: AbortSignal): Promise<void> {
-    const reduceMotion = this.#options.document.defaultView?.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    await this.#animateLayer(
-      active,
-      { x: active.startX, y: active.startY },
-      reduceMotion ? 0 : this.#profile().correction.durationMs,
-      signal,
-    );
+  async #animateRelease(
+    active: ActiveDrag,
+    flight: FlightProjection,
+    slide: SurfaceSlideProjection,
+    flightDurationMs: number,
+    finalRotation: number,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const view = this.#options.document.defaultView;
+    const slideDurationMs = slide.distance >= 0.5 ? slide.durationMs : 0;
+    const totalDurationMs = flightDurationMs + slideDurationMs;
+    const start = {
+      x: active.renderedX,
+      y: active.renderedY,
+      height: active.renderedHeight,
+      rotation: active.renderedRotation,
+    };
+    let landed = false;
+    const notifyLanding = (): void => {
+      if (landed) return;
+      landed = true;
+      this.#notify({ type: "card_landed", cardId: active.cardId }, true);
+    };
+    if (!active.layer || !view || totalDurationMs <= 0) {
+      this.#setLayerPose(
+        active,
+        slideDurationMs > 0 ? slide.x : flight.x,
+        slideDurationMs > 0 ? slide.y : flight.y,
+        0,
+        finalRotation,
+        slideDurationMs > 0 ? "slide" : "flight",
+      );
+      notifyLanding();
+      return;
+    }
+    const flightDrag = this.#profile().inertia.airDragPerSecond * (flightDurationMs / 1000);
+    const flightEase = (progress: number): number =>
+      flightDrag > 0
+        ? (1 - Math.exp(-flightDrag * progress)) / (1 - Math.exp(-flightDrag))
+        : progress;
+    await new Promise<void>((resolve) => {
+      const started = performance.now();
+      let frame = 0;
+      const finish = (): void => {
+        signal.removeEventListener("abort", cancel);
+        if (frame) view.cancelAnimationFrame(frame);
+        resolve();
+      };
+      const cancel = (): void => finish();
+      const tick = (now: number): void => {
+        if (signal.aborted) {
+          finish();
+          return;
+        }
+        const elapsed = Math.min(totalDurationMs, Math.max(0, now - started));
+        if (flightDurationMs > 0 && elapsed < flightDurationMs) {
+          const raw = elapsed / flightDurationMs;
+          const positionProgress = flightEase(raw);
+          const rotationProgress = raw * raw * (3 - 2 * raw);
+          this.#setLayerPose(
+            active,
+            start.x + (flight.x - start.x) * positionProgress,
+            start.y + (flight.y - start.y) * positionProgress,
+            start.height * (1 - raw),
+            start.rotation + (finalRotation - start.rotation) * rotationProgress,
+            "flight",
+          );
+        } else {
+          notifyLanding();
+          if (slideDurationMs > 0) {
+            const slideElapsed = Math.min(slideDurationMs, elapsed - flightDurationMs);
+            const slideProgress = clamp(
+              (slide.initialSpeed * slideElapsed - 0.5 * slide.deceleration * slideElapsed ** 2) /
+                slide.distance,
+              0,
+              1,
+            );
+            this.#setLayerPose(
+              active,
+              flight.x + (slide.x - flight.x) * slideProgress,
+              flight.y + (slide.y - flight.y) * slideProgress,
+              0,
+              finalRotation,
+              "slide",
+            );
+          } else this.#setLayerPose(active, flight.x, flight.y, 0, finalRotation, "flight");
+        }
+        if (elapsed >= totalDurationMs) {
+          finish();
+          return;
+        }
+        frame = view.requestAnimationFrame(tick);
+      };
+      signal.addEventListener("abort", cancel, { once: true });
+      frame = view.requestAnimationFrame(tick);
+    });
   }
 
   async #waitForLanding(durationMs: number, signal: AbortSignal): Promise<void> {
@@ -481,94 +753,102 @@ class PointerDragController implements DragController {
     });
   }
 
-  async #settleDrop(
-    active: ActiveDrag,
-    releaseTarget: DropTarget | null,
-    signal: AbortSignal,
-  ): Promise<DropTarget | null> {
+  async #settleDrop(active: ActiveDrag, signal: AbortSignal): Promise<DropTarget | null> {
     const profile = this.#profile();
     const reduced = this.#options.document.defaultView?.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
     const velocity = estimateReleaseVelocity(active.samples, profile.inertia.sampleWindowMs);
     const releasePoint = { x: active.currentX, y: active.currentY };
-    const projected =
-      reduced || !profile.inertia.enabled
-        ? { ...releasePoint, distance: 0, durationMs: 0 }
-        : projectInertia(releasePoint, velocity, profile.inertia);
-    const rawDistance = Math.hypot(projected.x - releasePoint.x, projected.y - releasePoint.y);
-    if (rawDistance >= 0.5) {
-      await this.#animateLayer(active, projected, projected.durationMs, signal);
-      if (signal.aborted) return null;
-      active.currentX = projected.x;
-      active.currentY = projected.y;
-      active.renderedX = projected.x;
-      active.renderedY = projected.y;
-    }
-    const rawTarget = profile.inertia.affectsTarget
-      ? targetAt(this.#options.document, projected.x, projected.y)
-      : releaseTarget;
-    const finalTarget = rawTarget ?? releaseTarget;
-    const projectedCorrection = finalTarget
-      ? clampPointerToTarget(active, finalTarget, projected)
-      : undefined;
-    const projectedCorrectionDistance = projectedCorrection
-      ? Math.hypot(projectedCorrection.x - active.currentX, projectedCorrection.y - active.currentY)
+    const projected = reduced
+      ? {
+          ...releasePoint,
+          distance: 0,
+          durationMs: 0,
+          endVelocity: { x: 0, y: 0, speed: 0 },
+        }
+      : projectFlight(releasePoint, velocity, profile.inertia);
+    this.#dropSequence += 1;
+    const speedRange = Math.max(
+      0.001,
+      profile.inertia.maximumReleaseVelocity - profile.inertia.minimumReleaseVelocity,
+    );
+    const speedRatio = profile.inertia.enabled
+      ? Math.sqrt(
+          clamp((velocity.speed - profile.inertia.minimumReleaseVelocity) / speedRange, 0, 1),
+        )
       : 0;
-    const needsCorrection = projectedCorrectionDistance >= 0.5 || !finalTarget;
-    if (!reduced && needsCorrection && profile.correction.landingDistance >= 0.5) {
-      const landingPoint = {
-        x: active.currentX,
-        y: active.currentY + profile.correction.landingDistance,
-      };
-      await this.#animateLayer(
-        active,
-        landingPoint,
-        profile.correction.landingDurationMs,
-        signal,
-        "cubic-bezier(0.55, 0, 1, 0.45)",
-      );
-      if (signal.aborted) return null;
-      active.currentX = landingPoint.x;
-      active.currentY = landingPoint.y;
-      active.renderedX = landingPoint.x;
-      active.renderedY = landingPoint.y;
-    }
-    if (!reduced && needsCorrection)
-      await this.#waitForLanding(profile.correction.landingHoldMs, signal);
+    const rotationRange =
+      profile.material.placementRotationJitterDegrees +
+      (profile.material.throwRotationJitterDegrees -
+        profile.material.placementRotationJitterDegrees) *
+        speedRatio;
+    const rotationDelta = randomRotationDelta(active.cardId, this.#dropSequence, rotationRange);
+    let rotationCandidate = active.baseRotation + rotationDelta;
+    if (
+      rotationCandidate > MAX_RESTING_ROTATION_DEGREES ||
+      rotationCandidate < -MAX_RESTING_ROTATION_DEGREES
+    )
+      rotationCandidate = active.baseRotation - rotationDelta;
+    const finalRotation =
+      Math.round(
+        clamp(rotationCandidate, -MAX_RESTING_ROTATION_DEGREES, MAX_RESTING_ROTATION_DEGREES) * 100,
+      ) / 100;
+    active.settledRotation = finalRotation;
+    const flightDuration = reduced
+      ? 0
+      : projected.distance > 0
+        ? projected.durationMs
+        : profile.inertia.minimumFlightDurationMs;
+    const slide = reduced
+      ? { ...projected, distance: 0, durationMs: 0, initialSpeed: 0, deceleration: 0 }
+      : projectSurfaceSlide(projected, projected.endVelocity, profile.material);
+    await this.#animateRelease(active, projected, slide, flightDuration, finalRotation, signal);
     if (signal.aborted) return null;
+    const restingPoint = slide.distance >= 0.5 ? slide : projected;
+    active.currentX = restingPoint.x;
+    active.currentY = restingPoint.y;
+
+    const resolved = resolveRestingTarget(this.#options.root, active, restingPoint);
+    const finalTarget = resolved?.target ?? null;
     const corrected = finalTarget
-      ? clampPointerToTarget(active, finalTarget, {
-          x: active.currentX,
-          y: active.currentY,
-        })
+      ? clampPointerToTarget(active, finalTarget, restingPoint)
       : undefined;
     const correctionDistance = corrected
       ? Math.hypot(corrected.x - active.currentX, corrected.y - active.currentY)
       : 0;
+    const needsCorrection = Boolean(corrected && correctionDistance >= 0.5);
+    if (!reduced && needsCorrection) {
+      this.#setLayerPose(active, active.currentX, active.currentY, 0, finalRotation, "hold");
+      await this.#waitForLanding(profile.correction.landingHoldMs, signal);
+    }
+    if (signal.aborted) return null;
     if (corrected && correctionDistance >= 0.5) {
-      await this.#animateLayer(
-        active,
-        corrected,
-        reduced ? 0 : profile.correction.durationMs,
-        signal,
+      const correctionDuration = clamp(
+        correctionDistance / Math.max(0.001, profile.correction.speed),
+        profile.correction.minimumDurationMs,
+        profile.correction.maximumDurationMs,
       );
+      await this.#animatePose(active, corrected, reduced ? 0 : correctionDuration, signal, {
+        height: 0,
+        rotation: finalRotation,
+        phase: "correction",
+        easing: (progress) => progress ** 3 * (progress * (progress * 6 - 15) + 10),
+      });
       if (signal.aborted) return null;
       active.currentX = corrected.x;
       active.currentY = corrected.y;
-      active.renderedX = corrected.x;
-      active.renderedY = corrected.y;
     }
     if (finalTarget)
       this.#updateTarget(active, finalTarget, active.notifiedTargetId !== finalTarget.containerId);
     return finalTarget;
   }
 
-  async #finish(active: ActiveDrag, releaseTarget: DropTarget | null): Promise<void> {
+  async #finish(active: ActiveDrag): Promise<void> {
     this.#finishing = active;
     active.abortController = new AbortController();
     const { signal } = active.abortController;
-    const target = await this.#settleDrop(active, releaseTarget, signal);
+    const target = await this.#settleDrop(active, signal);
     if (this.#finishing !== active || signal.aborted) return;
     let accepted = false;
     if (target) {
@@ -585,15 +865,13 @@ class PointerDragController implements DragController {
         true,
       );
     else {
-      await this.#animateReturn(active, signal);
-      if (this.#finishing !== active || signal.aborted) return;
       this.#notify(
         { type: "drop_rejected", cardId: active.cardId, reason: target ? "handler" : "miss" },
         true,
       );
     }
     if (this.#finishing !== active) return;
-    this.#cleanup(active);
+    this.#cleanup(active, accepted && target !== null);
     this.#finishing = null;
   }
 
@@ -612,7 +890,7 @@ class PointerDragController implements DragController {
     const target = targetAt(this.#options.document, active.currentX, active.currentY);
     if (target && active.notifiedTargetId !== target.containerId)
       this.#updateTarget(active, target, true);
-    void this.#finish(active, target);
+    void this.#finish(active);
   };
 
   readonly #onPointerCancel = (event: PointerEvent): void => {

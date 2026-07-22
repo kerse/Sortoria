@@ -85,7 +85,10 @@ export function createGameplayController(
           containerId: intent.containerId,
           x: intent.x,
           y: intent.y,
-          rotation: current.rotation,
+          rotation: Math.max(
+            -session.layoutProfile.maxRotation,
+            Math.min(session.layoutProfile.maxRotation, intent.rotation ?? current.rotation),
+          ),
         },
       });
       if (!result.ok) return false;

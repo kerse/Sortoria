@@ -24,6 +24,7 @@ async function dragCard(
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
   await page.mouse.move(targetX, targetY, { steps: 6 });
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
+  await page.waitForTimeout(100);
   await page.mouse.up();
   if (waitForSettle) await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
 }
@@ -168,6 +169,7 @@ test("production gameplay keeps two label-backed destinations above a fixed sort
       steps: 6,
     },
   );
+  await page.waitForTimeout(100);
   await page.mouse.up();
   await expect(card.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
     "data-container-id",
@@ -465,6 +467,16 @@ test("pointer controller commits mouse drops and lower-edge tray coordinates", a
   expect(firstDrop?.x).toBeLessThanOrEqual(10_000);
   expect(firstDrop?.y).toBeGreaterThanOrEqual(0);
   expect(firstDrop?.y).toBeLessThanOrEqual(10_000);
+  expect(typeof firstDrop?.rotation).toBe("number");
+  expect(
+    Number(
+      await page
+        .locator(card)
+        .evaluate((element) =>
+          (element as HTMLElement).style.getPropertyValue("--card-rotation").replace("deg", ""),
+        ),
+    ),
+  ).toBeCloseTo(firstDrop?.rotation ?? Number.NaN, 2);
 
   await dragCard(page, card, '[data-cards-for="table"]', "bottom");
   await expect(
@@ -478,19 +490,116 @@ test("pointer controller commits mouse drops and lower-edge tray coordinates", a
   ).toEqual(expect.arrayContaining(["drag_started", "drop_committed"]));
 });
 
-test("inertia settles beyond release while off and reduced-motion profiles commit directly", async ({
-  page,
-}) => {
+test("off-center grabs hand off without a positional jump", async ({ page }) => {
+  await page.goto("/renderer.html?inertia=0&slowDrop=1&landingHold=0&correctionDuration=0");
+  const card = page.locator('[data-card-id="fixture_card_17"]');
+  const table = page.locator('[data-cards-for="table"]');
+  const before = await card.boundingBox();
+  const tableBounds = await table.boundingBox();
+  if (!before || !tableBounds) throw new Error("Missing handoff fixture geometry");
+  const startX = before.x + before.width / 2 + 30;
+  const startY = before.y + before.height / 2 + 25;
+  const releaseX = tableBounds.x + tableBounds.width * 0.3;
+  const releaseY = tableBounds.y + tableBounds.height * 0.62;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(releaseX, releaseY, { steps: 6 });
+  await page.waitForTimeout(100);
+  await page.mouse.up();
+  const layer = page.locator('[data-drag-layer-for="fixture_card_17"]');
+  await expect
+    .poll(
+      () =>
+        layer.evaluate((element) =>
+          (element as HTMLElement).style.getPropertyValue("--drag-height"),
+        ),
+      { intervals: [10] },
+    )
+    .toBe("0");
+  const finalLayerBounds = await layer.boundingBox();
+  await expect(layer).toHaveCount(0);
+  const finalCardBounds = await card.boundingBox();
+  if (!finalLayerBounds || !finalCardBounds) throw new Error("Missing handoff result geometry");
+  expect(Math.abs(finalCardBounds.x - finalLayerBounds.x)).toBeLessThan(1);
+  expect(Math.abs(finalCardBounds.y - finalLayerBounds.y)).toBeLessThan(1);
+  expect(Math.abs(finalCardBounds.width - finalLayerBounds.width)).toBeLessThan(0.75);
+  expect(Math.abs(finalCardBounds.height - finalLayerBounds.height)).toBeLessThan(0.75);
+});
+
+test("inertia settles beyond release while reduced motion commits directly", async ({ page }) => {
   await page.goto("/renderer.html");
+  await page.evaluate(() => {
+    document.documentElement.dataset.motionPhases = "";
+    const capture = (element: Element): void => {
+      if (!(element instanceof HTMLElement) || !element.matches("[data-drag-layer-for]")) return;
+      const phase = element.dataset.motionPhase;
+      if (!phase) return;
+      const phases =
+        document.documentElement.dataset.motionPhases?.split(",").filter(Boolean) ?? [];
+      if (phases.at(-1) !== phase)
+        document.documentElement.dataset.motionPhases = [...phases, phase].join(",");
+      if (phase === "slide")
+        document.documentElement.dataset.landedRotation =
+          element.style.getPropertyValue("--drag-rotation");
+    };
+    new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (mutation.type === "attributes") capture(mutation.target as Element);
+        for (const node of mutation.addedNodes) if (node instanceof Element) capture(node);
+      }
+    }).observe(document.body, {
+      attributes: true,
+      attributeFilter: ["data-motion-phase"],
+      childList: true,
+      subtree: true,
+    });
+  });
+  const baseRotation = Number(
+    (
+      await page
+        .locator('[data-card-id="fixture_card_0"]')
+        .evaluate((card) => getComputedStyle(card).getPropertyValue("--card-rotation"))
+    ).replace("deg", ""),
+  );
   await flickFixtureCard(page);
   await page.waitForTimeout(10);
-  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
-  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  const movingLayer = page.locator("[data-drag-layer-for]");
+  await expect(movingLayer).toHaveCount(1);
+  await expect(movingLayer).toHaveAttribute("data-motion-phase", "flight");
+  const initialHeight = Number(
+    await movingLayer.evaluate((layer) =>
+      (layer as HTMLElement).style.getPropertyValue("--drag-height"),
+    ),
+  );
+  const initialRotation = Number(
+    await movingLayer.evaluate((layer) =>
+      (layer as HTMLElement).style.getPropertyValue("--drag-rotation"),
+    ),
+  );
+  await page.waitForTimeout(100);
+  const lowerHeight = Number(
+    await movingLayer.evaluate((layer) =>
+      (layer as HTMLElement).style.getPropertyValue("--drag-height"),
+    ),
+  );
+  const laterRotation = Number(
+    await movingLayer.evaluate((layer) =>
+      (layer as HTMLElement).style.getPropertyValue("--drag-rotation"),
+    ),
+  );
+  expect(lowerHeight).toBeLessThan(initialHeight);
+  expect(Math.abs(laterRotation - initialRotation)).toBeGreaterThan(0.05);
+  await expect(movingLayer).toHaveCount(0);
+  const motionTrace = await page.locator("html").getAttribute("data-motion-phases");
+  expect(motionTrace?.split(",")).toEqual(expect.arrayContaining(["flight", "slide"]));
+  const landedRotation = Number(await page.locator("html").getAttribute("data-landed-rotation"));
+  expect(Math.abs(landedRotation - baseRotation)).toBeGreaterThan(0.75);
   const inertialX = await page.evaluate(() => window.rendererFixture.lastDrop?.x);
 
   await page.goto("/renderer.html?inertia=0&landingHold=300&correctionDuration=200");
   await flickFixtureCard(page);
   await page.waitForTimeout(10);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
   const directX = await page.evaluate(() => window.rendererFixture.lastDrop?.x);
   expect(inertialX).toBeGreaterThan((directX ?? 0) + 100);
@@ -502,12 +611,8 @@ test("inertia settles beyond release while off and reduced-motion profiles commi
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
 });
 
-test("out-of-bounds drops land at the release point before correcting into the surface", async ({
-  page,
-}) => {
-  await page.goto(
-    "/renderer.html?inertia=0&landingDistance=30&landingDuration=200&landingHold=300&correctionDuration=200",
-  );
+test("majority-overlap drops rest before sliding flat into the surface", async ({ page }) => {
+  await page.goto("/renderer.html?inertia=0&landingHold=300&correctionDuration=200");
   const card = page.locator('[data-card-id="fixture_card_17"]');
   const surface = page.locator('[data-cards-for="food"]');
   const cardBounds = await card.boundingBox();
@@ -522,17 +627,62 @@ test("out-of-bounds drops land at the release point before correcting into the s
   await page.mouse.move(releaseX, releaseY);
   const layer = page.locator('[data-drag-layer-for="fixture_card_17"]');
   await expect(layer).toHaveCount(1);
-  const held = await layer.boundingBox();
   await page.mouse.up();
-  await page.waitForTimeout(150);
+  await expect
+    .poll(() => layer.getAttribute("data-motion-phase"), { intervals: [20] })
+    .toBe("hold");
   const landed = await layer.boundingBox();
-  expect(landed?.y ?? Number.NEGATIVE_INFINITY).toBeGreaterThan((held?.y ?? 0) + 5);
   expect(landed?.x ?? Number.POSITIVE_INFINITY).toBeLessThan(surfaceBounds.x);
+  expect(await layer.evaluate((element) => (element as HTMLElement).style.transform)).toContain(
+    "scale(1)",
+  );
+  expect(
+    await layer.evaluate((element) =>
+      (element as HTMLElement).style.getPropertyValue("--drag-height"),
+    ),
+  ).toBe("0");
+  expect(await layer.evaluate((element) => (element as HTMLElement).style.boxShadow)).toBe(
+    "var(--elevation-resting)",
+  );
+  await expect
+    .poll(() => layer.getAttribute("data-motion-phase"), { intervals: [20] })
+    .toBe("correction");
+  expect(
+    await layer.evaluate((element) =>
+      (element as HTMLElement).style.getPropertyValue("--drag-height"),
+    ),
+  ).toBe("0");
   await expect(layer).toHaveCount(0);
   const corrected = await card.boundingBox();
   const finalSurface = await surface.boundingBox();
   if (!corrected || !finalSurface) throw new Error("Missing corrected drop geometry");
   expect(corrected.x).toBeGreaterThanOrEqual(finalSurface.x - 0.5);
+  expect(Math.abs(corrected.width - (landed?.width ?? 0))).toBeLessThan(0.75);
+  expect(Math.abs(corrected.height - (landed?.height ?? 0))).toBeLessThan(0.75);
+});
+
+test("exactly half overlap uses the nearest legal surface and never returns to the origin", async ({
+  page,
+}) => {
+  await page.goto("/renderer.html?inertia=0&landingHold=50&correctionDuration=80");
+  const card = page.locator('[data-card-id="fixture_card_17"]');
+  const field = page.locator('[data-cards-for="food"]');
+  const before = await card.boundingBox();
+  const fieldBounds = await field.boundingBox();
+  if (!before || !fieldBounds) throw new Error("Missing strict-overlap fixture geometry");
+  const startX = before.x + before.width / 2;
+  const startY = before.y + before.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(fieldBounds.x, fieldBounds.y + fieldBounds.height / 2);
+  await page.mouse.up();
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  await expect(card.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
+    "data-container-id",
+    "food",
+  );
+  const after = await card.boundingBox();
+  expect(Math.hypot((after?.x ?? 0) - before.x, (after?.y ?? 0) - before.y)).toBeGreaterThan(20);
 });
 
 test("overlap handling uses explicit focus recovery and deterministic topmost touch", async ({
@@ -575,6 +725,7 @@ test("overlap handling uses explicit focus recovery and deterministic topmost to
   await expect(upper).toHaveCSS("opacity", "0");
   await expect(dragLayer).toHaveCSS("transition-property", "none");
   await expect(dragLayer).toHaveCSS("animation-name", "none");
+  await page.waitForTimeout(100);
   await dispatchTouchPointer(
     page,
     "pointerup",
@@ -680,7 +831,9 @@ test("orientation change cancels an active drag without committing placement", a
   await page.mouse.up();
 });
 
-test("pointer controller keeps taps neutral and returns a missed drop", async ({ page }) => {
+test("pointer controller keeps taps neutral and recovers misses onto the nearest surface", async ({
+  page,
+}) => {
   await page.goto("/renderer.html");
   const card = page.locator('[data-card-id="fixture_card_17"]');
   const cardBounds = await card.boundingBox();
@@ -693,10 +846,10 @@ test("pointer controller keeps taps neutral and returns a missed drop", async ({
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
   await expect(card.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
     "data-container-id",
-    "table",
+    "food",
   );
   expect(await page.evaluate(() => window.rendererFixture.dragEvents.at(-1))).toEqual(
-    expect.objectContaining({ type: "drop_rejected", reason: "miss" }),
+    expect.objectContaining({ type: "drop_committed", containerId: "food" }),
   );
 
   await page.evaluate(() => {
@@ -726,10 +879,10 @@ test("pointer controller keeps taps neutral and returns a missed drop", async ({
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
   await expect(card.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
     "data-container-id",
-    "table",
+    "food",
   );
   expect(await page.evaluate(() => window.rendererFixture.dragEvents.at(-1))).toEqual(
-    expect.objectContaining({ type: "drop_rejected", reason: "miss" }),
+    expect.objectContaining({ type: "drop_committed", containerId: "food" }),
   );
 });
 

@@ -164,9 +164,11 @@ export function mountCardInteractionQaPanel(
     key:
       | "sampleWindowMs"
       | "minimumReleaseVelocity"
-      | "distanceGainMs"
-      | "maximumDistance"
-      | "maximumDurationMs",
+      | "maximumReleaseVelocity"
+      | "airDragPerSecond"
+      | "minimumFlightDurationMs"
+      | "maximumFlightDurationMs"
+      | "maximumFlightDistance",
     unit: string,
     limits: Readonly<{ min: number; max: number; step: number }>,
   ): void =>
@@ -176,7 +178,21 @@ export function mountCardInteractionQaPanel(
       (profile) => profile.drag.inertia[key],
       (profile, value) => ({
         ...profile,
-        drag: { ...profile.drag, inertia: { ...profile.drag.inertia, [key]: value } },
+        drag: {
+          ...profile.drag,
+          inertia: {
+            ...profile.drag.inertia,
+            [key]: value,
+            ...(key === "minimumFlightDurationMs" &&
+            value > profile.drag.inertia.maximumFlightDurationMs
+              ? { maximumFlightDurationMs: value }
+              : {}),
+            ...(key === "maximumFlightDurationMs" &&
+            value < profile.drag.inertia.minimumFlightDurationMs
+              ? { minimumFlightDurationMs: value }
+              : {}),
+          },
+        },
       }),
       limits,
     );
@@ -190,47 +206,78 @@ export function mountCardInteractionQaPanel(
     max: 5,
     step: 0.05,
   });
-  inertiaNumber("Inertia distance/gain", "distanceGainMs", "ms", {
-    min: 0,
-    max: 500,
-    step: 5,
+  inertiaNumber("Maximum release velocity", "maximumReleaseVelocity", "px/ms", {
+    min: 0.1,
+    max: 10,
+    step: 0.1,
   });
-  inertiaNumber("Maximum inertia distance", "maximumDistance", "CSS px", {
+  inertiaNumber("Air drag", "airDragPerSecond", "1/s", {
     min: 0,
-    max: 500,
-    step: 10,
+    max: 20,
+    step: 0.1,
   });
-  inertiaNumber("Maximum settle duration", "maximumDurationMs", "ms", {
+  inertiaNumber("Minimum flight duration", "minimumFlightDurationMs", "ms", {
     min: 0,
     max: 1000,
     step: 10,
   });
-  numeric(
-    "Landing distance",
-    "CSS px",
-    (profile) => profile.drag.correction.landingDistance,
-    (profile, landingDistance) => ({
-      ...profile,
-      drag: {
-        ...profile.drag,
-        correction: { ...profile.drag.correction, landingDistance },
-      },
-    }),
-    { min: 0, max: 80, step: 2 },
-  );
-  numeric(
-    "Landing duration",
-    "ms",
-    (profile) => profile.drag.correction.landingDurationMs,
-    (profile, landingDurationMs) => ({
-      ...profile,
-      drag: {
-        ...profile.drag,
-        correction: { ...profile.drag.correction, landingDurationMs },
-      },
-    }),
-    { min: 0, max: 500, step: 10 },
-  );
+  inertiaNumber("Maximum flight duration", "maximumFlightDurationMs", "ms", {
+    min: 0,
+    max: 1200,
+    step: 10,
+  });
+  inertiaNumber("Maximum flight distance", "maximumFlightDistance", "CSS px", {
+    min: 0,
+    max: 800,
+    step: 10,
+  });
+  const materialNumber = (
+    label: string,
+    key: keyof CardInteractionProfile["drag"]["material"],
+    unit: string,
+    limits: Readonly<{ min: number; max: number; step: number }>,
+  ): void =>
+    numeric(
+      label,
+      unit,
+      (profile) => profile.drag.material[key],
+      (profile, value) => ({
+        ...profile,
+        drag: { ...profile.drag, material: { ...profile.drag.material, [key]: value } },
+      }),
+      limits,
+    );
+  materialNumber("Lift scale", "liftScale", "ratio", { min: 0, max: 0.2, step: 0.005 });
+  materialNumber("Rotation: careful placement", "placementRotationJitterDegrees", "deg", {
+    min: 0,
+    max: 5,
+    step: 0.05,
+  });
+  materialNumber("Rotation: fast throw", "throwRotationJitterDegrees", "deg", {
+    min: 0,
+    max: 10,
+    step: 0.1,
+  });
+  materialNumber("Velocity transfer to table", "surfaceVelocityTransfer", "ratio", {
+    min: 0,
+    max: 1,
+    step: 0.01,
+  });
+  materialNumber("Surface friction", "surfaceFriction", "px/ms²", {
+    min: 0,
+    max: 0.02,
+    step: 0.0005,
+  });
+  materialNumber("Maximum surface slide", "maximumSlideDistance", "CSS px", {
+    min: 0,
+    max: 300,
+    step: 5,
+  });
+  materialNumber("Maximum slide duration", "maximumSlideDurationMs", "ms", {
+    min: 0,
+    max: 1000,
+    step: 10,
+  });
   numeric(
     "Landing hold",
     "ms",
@@ -244,27 +291,49 @@ export function mountCardInteractionQaPanel(
     }),
     { min: 0, max: 500, step: 10 },
   );
-  numeric(
-    "Correction duration",
-    "ms",
-    (profile) => profile.drag.correction.durationMs,
-    (profile, durationMs) => ({
-      ...profile,
-      drag: {
-        ...profile.drag,
-        correction: { ...profile.drag.correction, durationMs },
-      },
-    }),
-    { min: 0, max: 800, step: 10 },
-  );
-  toggle(
-    "Inertia affects target",
-    (profile) => profile.drag.inertia.affectsTarget,
-    (profile, affectsTarget) => ({
-      ...profile,
-      drag: { ...profile.drag, inertia: { ...profile.drag.inertia, affectsTarget } },
-    }),
-  );
+  const correctionNumber = (
+    label: string,
+    key: "speed" | "minimumDurationMs" | "maximumDurationMs",
+    unit: string,
+    limits: Readonly<{ min: number; max: number; step: number }>,
+  ): void =>
+    numeric(
+      label,
+      unit,
+      (profile) => profile.drag.correction[key],
+      (profile, value) => ({
+        ...profile,
+        drag: {
+          ...profile.drag,
+          correction: {
+            ...profile.drag.correction,
+            [key]: value,
+            ...(key === "minimumDurationMs" && value > profile.drag.correction.maximumDurationMs
+              ? { maximumDurationMs: value }
+              : {}),
+            ...(key === "maximumDurationMs" && value < profile.drag.correction.minimumDurationMs
+              ? { minimumDurationMs: value }
+              : {}),
+          },
+        },
+      }),
+      limits,
+    );
+  correctionNumber("Correction slide speed", "speed", "px/ms", {
+    min: 0.1,
+    max: 5,
+    step: 0.05,
+  });
+  correctionNumber("Minimum correction duration", "minimumDurationMs", "ms", {
+    min: 0,
+    max: 1000,
+    step: 10,
+  });
+  correctionNumber("Maximum correction duration", "maximumDurationMs", "ms", {
+    min: 0,
+    max: 1500,
+    step: 10,
+  });
   choice(
     "Lift haptic",
     ["off", "selection", "light"] as const,

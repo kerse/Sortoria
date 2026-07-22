@@ -2,6 +2,10 @@
   opacity: 0;
 }
 
+.table-card[data-drag-handoff="true"] {
+  transition: none;
+}
+
 .table-card,
 .table-card * {
   -webkit-user-select: none;
@@ -16,8 +20,8 @@
   margin: 0;
   pointer-events: none;
   touch-action: none;
-  box-shadow: var(--elevation-overlay);
-  will-change: transform;
+  transform-origin: center;
+  will-change: transform, rotate, box-shadow;
   transition: none;
   animation: none;
 }
