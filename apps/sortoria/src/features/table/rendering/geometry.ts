@@ -20,6 +20,31 @@ export type SurfacePlacementArea = Readonly<{
   height: number;
 }>;
 
+/** Last point on a segment inside a rectangle, as a fraction of its length. */
+export function surfaceExitFraction(
+  start: LogicalPoint,
+  end: LogicalPoint,
+  area: SurfacePlacementArea,
+): number | null {
+  let enter = 0;
+  let exit = 1;
+  for (const [origin, delta, minimum, maximum] of [
+    [start.x, end.x - start.x, area.left, area.left + area.width],
+    [start.y, end.y - start.y, area.top, area.top + area.height],
+  ] as const) {
+    if (Math.abs(delta) < 0.000001) {
+      if (origin < minimum || origin > maximum) return null;
+      continue;
+    }
+    const a = (minimum - origin) / delta;
+    const b = (maximum - origin) / delta;
+    enter = Math.max(enter, Math.min(a, b));
+    exit = Math.min(exit, Math.max(a, b));
+    if (enter > exit) return null;
+  }
+  return exit;
+}
+
 const LOGICAL_RANGE = 10_000;
 
 function clamp(value: number, minimum: number, maximum: number): number {

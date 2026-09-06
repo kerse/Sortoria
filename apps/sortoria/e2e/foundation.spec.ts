@@ -24,6 +24,7 @@ async function dragCard(
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
   await page.mouse.move(targetX, targetY, { steps: 6 });
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
+  // E2E-01 gesture timing: a deliberate pause longer than the release-velocity window.
   await page.waitForTimeout(100);
   await page.mouse.up();
   if (waitForSettle) await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
@@ -59,7 +60,12 @@ async function dispatchTouchPointer(
   );
 }
 
-async function flickCardByTouch(page: Page, cardId: string, pointerId: number): Promise<void> {
+async function flickCardByTouch(
+  page: Page,
+  cardId: string,
+  pointerId: number,
+  destinationY?: number,
+): Promise<void> {
   const bounds = await page.locator(`[data-card-id="${cardId}"]`).boundingBox();
   if (!bounds) throw new Error(`Missing rapid throw card: ${cardId}`);
   const x = bounds.x + bounds.width / 2;
@@ -68,8 +74,8 @@ async function flickCardByTouch(page: Page, cardId: string, pointerId: number): 
   const direction = x > viewportWidth / 2 ? -1 : 1;
   await dispatchTouchPointer(page, "pointerdown", x, y, pointerId);
   await dispatchTouchPointer(page, "pointermove", x + direction * 18, y, pointerId);
-  await dispatchTouchPointer(page, "pointermove", x + direction * 64, y, pointerId);
-  await dispatchTouchPointer(page, "pointerup", x + direction * 64, y, pointerId);
+  await dispatchTouchPointer(page, "pointermove", x + direction * 64, destinationY ?? y, pointerId);
+  await dispatchTouchPointer(page, "pointerup", x + direction * 64, destinationY ?? y, pointerId);
 }
 
 async function visibleFixtureCardIds(page: Page, count: number): Promise<string[]> {
@@ -199,6 +205,7 @@ test("production gameplay keeps two label-backed destinations above a fixed sort
       steps: 6,
     },
   );
+  // E2E-01 gesture timing: place on the label without carrying flick velocity.
   await page.waitForTimeout(100);
   await page.mouse.up();
   await expect(card.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
@@ -550,6 +557,7 @@ test("off-center grabs hand off without a positional jump", async ({ page }) => 
   await page.mouse.move(startX, startY);
   await page.mouse.down();
   await page.mouse.move(releaseX, releaseY, { steps: 6 });
+  // E2E-01 gesture timing: isolate off-center handoff from release momentum.
   await page.waitForTimeout(100);
   await page.mouse.up();
   const layer = page.locator('[data-drag-layer-for="fixture_card_17"]');
@@ -578,7 +586,8 @@ test("two and three rapid throws keep independent motion layers and commit every
   await page.goto("/renderer.html?slowDropMs=1000&landingHold=80&correctionDuration=80");
   const cardIds = await visibleFixtureCardIds(page, 3);
   for (const [index, cardId] of cardIds.entries()) {
-    await flickCardByTouch(page, cardId, 200 + index);
+    // Throw clear of the remaining cards: released layers are now touchable.
+    await flickCardByTouch(page, cardId, 200 + index, 100);
     await expect(page.locator("[data-drag-layer-for]")).toHaveCount(index + 1);
   }
 
@@ -808,7 +817,6 @@ test("inertia settles beyond release while reduced motion commits directly", asy
     ).replace("deg", ""),
   );
   await flickFixtureCard(page);
-  await page.waitForTimeout(10);
   const movingLayer = page.locator("[data-drag-layer-for]");
   await expect(movingLayer).toHaveCount(1);
   await expect(movingLayer).toHaveAttribute("data-motion-phase", "flight");
@@ -822,6 +830,7 @@ test("inertia settles beyond release while reduced motion commits directly", asy
       (layer as HTMLElement).style.getPropertyValue("--drag-rotation"),
     ),
   );
+  // E2E-01 gesture timing: compare two samples within the same flight.
   await page.waitForTimeout(40);
   const lowerHeight = Number(
     await movingLayer.evaluate((layer) =>
@@ -844,7 +853,6 @@ test("inertia settles beyond release while reduced motion commits directly", asy
 
   await page.goto("/renderer.html?inertia=0&landingHold=300&correctionDuration=200");
   await flickFixtureCard(page);
-  await page.waitForTimeout(10);
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
   const directX = await page.evaluate(() => window.rendererFixture.lastDrop?.x);
@@ -853,7 +861,6 @@ test("inertia settles beyond release while reduced motion commits directly", asy
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/renderer.html");
   await flickFixtureCard(page);
-  await page.waitForTimeout(10);
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
 });
 
@@ -971,6 +978,7 @@ test("overlap handling uses explicit focus recovery and deterministic topmost to
   await expect(upper).toHaveCSS("opacity", "0");
   await expect(dragLayer).toHaveCSS("transition-property", "none");
   await expect(dragLayer).toHaveCSS("animation-name", "none");
+  // E2E-01 gesture timing: release a stationary card after its velocity samples expire.
   await page.waitForTimeout(100);
   await dispatchTouchPointer(
     page,
@@ -1048,6 +1056,7 @@ test("fixed viewport drag stays active at the edge and resize cancels transient 
   await page.mouse.down();
   await page.mouse.move(180, 496, { steps: 6 });
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(1);
+  // E2E-01 gesture timing: observe several edge auto-scroll frames while held.
   await page.waitForTimeout(100);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.setViewportSize({ width: 390, height: 520 });
@@ -1098,6 +1107,13 @@ test("pointer controller keeps taps neutral and recovers misses onto the nearest
     expect.objectContaining({ type: "drop_committed", containerId: "food" }),
   );
 
+  // Pick the card while visible, then overlap the destinations to exercise
+  // ambiguous drop resolution without clicking through an opaque field.
+  const held = await card.boundingBox();
+  if (!held) throw new Error("Missing ambiguous-drop card");
+  await page.mouse.move(held.x + held.width / 2, held.y + held.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(held.x + held.width / 2 + 24, held.y + held.height / 2);
   await page.evaluate(() => {
     const zones = ["food", "not_food"].map((id) =>
       document.querySelector<HTMLElement>(`[data-container-id="${id}"]`),
@@ -1115,13 +1131,10 @@ test("pointer controller keeps taps neutral and recovers misses onto the nearest
       });
     });
   });
-  await dragCard(
-    page,
-    '[data-card-id="fixture_card_17"]',
-    '[data-cards-for="food"]',
-    "center",
-    false,
-  );
+  await page.mouse.move(190, 360);
+  // E2E-01 gesture timing: remove momentum when testing ambiguous target geometry.
+  await page.waitForTimeout(100);
+  await page.mouse.up();
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
   await expect(card.locator("xpath=ancestor::*[@data-container-id][1]")).toHaveAttribute(
     "data-container-id",

@@ -16,9 +16,10 @@ export default defineConfig({
     video: "retain-on-failure",
   },
   webServer: {
-    command: "pnpm --filter @sortoria/app exec vite preview --host 127.0.0.1 --port 4173",
+    command:
+      "pnpm run build && pnpm --filter @sortoria/app exec vite preview --host 127.0.0.1 --port 4173",
     port: 4173,
     reuseExistingServer: false,
-    timeout: 30_000,
+    timeout: 120_000,
   },
 });

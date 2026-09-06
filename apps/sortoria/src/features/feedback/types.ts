@@ -4,7 +4,7 @@ import type { AudioPort, HapticsPort, LifecyclePort } from "../../platform/ports
 export type FeedbackEvent =
   | Readonly<{ type: "card_lifted" }>
   | Readonly<{ type: "drop_target_entered" }>
-  | Readonly<{ type: "card_dropped" }>
+  | Readonly<{ type: "card_dropped"; impact?: number }>
   | Readonly<{ type: "card_returned" }>
   | Readonly<{ type: "check_incorrect" }>
   | Readonly<{ type: "level_completed" }>

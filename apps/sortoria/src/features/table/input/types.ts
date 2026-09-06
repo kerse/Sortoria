@@ -73,7 +73,7 @@ export const BASELINE_DRAG_INTERACTION_PROFILE: DragInteractionProfile = Object.
 export type DragFeedback =
   | Readonly<{ type: "drag_started"; cardId: string }>
   | Readonly<{ type: "drop_target_changed"; cardId: string; containerId: string | null }>
-  | Readonly<{ type: "card_landed"; cardId: string }>
+  | Readonly<{ type: "card_landed"; cardId: string; impact: number }>
   | Readonly<{ type: "drop_committed"; cardId: string; containerId: string }>
   | Readonly<{ type: "drop_rejected"; cardId: string; reason: "miss" | "handler" }>
   | Readonly<{ type: "drag_cancelled"; cardId: string }>;

@@ -181,7 +181,8 @@ export function createGameplayView(
         if (event.type === "drag_started") options.feedback?.notify({ type: "card_lifted" });
         if (event.type === "drop_target_changed" && event.containerId)
           options.feedback?.notify({ type: "drop_target_entered" });
-        if (event.type === "card_landed") options.feedback?.notify({ type: "card_dropped" });
+        if (event.type === "card_landed")
+          options.feedback?.notify({ type: "card_dropped", impact: event.impact });
         if (event.type === "drop_rejected") options.feedback?.notify({ type: "card_returned" });
         if (event.type === "drag_cancelled") options.feedback?.notify({ type: "card_returned" });
       },

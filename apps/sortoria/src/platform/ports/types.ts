@@ -38,7 +38,7 @@ export interface BackPort {
 }
 
 export interface AudioPort {
-  play(cue: string): Promise<PlatformResult<void>>;
+  play(cue: string, options?: Readonly<{ volume: number }>): Promise<PlatformResult<void>>;
   stopAll(): void;
 }
 

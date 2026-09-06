@@ -4,7 +4,7 @@ type AudioElementLike = Readonly<{
   addEventListener?(type: "ended", listener: () => void, options: { once: true }): void;
   pause(): void;
   play(): Promise<void>;
-}> & { currentTime: number };
+}> & { currentTime: number; volume?: number };
 
 export function createHtmlAudioPort(
   sources: Readonly<Record<string, string>>,
@@ -12,7 +12,7 @@ export function createHtmlAudioPort(
 ): AudioPort {
   const active = new Set<AudioElementLike>();
   return {
-    async play(cue): Promise<PlatformResult<void>> {
+    async play(cue, options): Promise<PlatformResult<void>> {
       const source = sources[cue];
       if (!source) return { ok: true, value: undefined };
       let audio: AudioElementLike | undefined;
@@ -22,6 +22,7 @@ export function createHtmlAudioPort(
         active.add(created);
         created.addEventListener?.("ended", () => active.delete(created), { once: true });
         created.currentTime = 0;
+        if (options) created.volume = Math.max(0, Math.min(1, options.volume));
         await created.play();
         return { ok: true, value: undefined };
       } catch (cause) {

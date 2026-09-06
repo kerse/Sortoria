@@ -1,4 +1,5 @@
 import type { Settings } from "@sortoria/game-core";
+import { cardAudioSources } from "./card-audio.js";
 import { Capacitor } from "@capacitor/core";
 import {
   createFeedbackController,
@@ -27,15 +28,15 @@ export function createWebFeedbackRuntime(
     onCue?(kind: "audio" | "haptic", cue: string): void;
   }>,
 ): FeedbackController {
-  const browserAudio = createHtmlAudioPort(options.audioSources);
+  const browserAudio = createHtmlAudioPort({ ...cardAudioSources(), ...options.audioSources });
   const native = Capacitor.isNativePlatform();
   const platformHaptics = native
     ? createCapacitorHapticsPort()
     : createBrowserHapticsPort(options.window.navigator);
   const audio: AudioPort = {
-    play(cue) {
+    play(cue, playback) {
       options.onCue?.("audio", cue);
-      return browserAudio.play(cue);
+      return browserAudio.play(cue, playback);
     },
     stopAll: () => browserAudio.stopAll(),
   };

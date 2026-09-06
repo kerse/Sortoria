@@ -39,10 +39,15 @@ belong to AND-02 and cannot be satisfied by Playwright emulation.
 | accessibility/localization | keyboard flow, axe, 200% font, reduced motion, pseudolocale |
 | supported web sizes | 360, 390, and 430 CSS px plus 360×800 high-font gameplay |
 
-The two `waitForTimeout(180)` calls are not synchronization primitives. They are explicit
-fault-injection observation windows against a fixture handler delayed by 150 ms; state and DOM are
-asserted both before and after the window. All normal synchronization uses locator assertions or
-`expect.poll`.
+Explicit timing windows document either fault injection or gesture timing. Examples are waiting
+past a delayed handler to detect late commits, holding still longer than the velocity sample window,
+and reproducing a long drag. The verifier requires a reason beside every `waitForTimeout`.
+Normal synchronization uses locator assertions or `expect.poll`; interruption tests use the
+Playwright clock to visit flight, slide, hold, correction and pending-commit states deterministically.
+
+The test server builds fresh web output before previewing it. A previous native QA build must never
+stand in for the production browser fixtures. `tactility.spec.ts` also exercises trusted mouse and
+Chromium touch input so synthetic pointer events cannot conceal capture regressions.
 
 The archived prototype suite remains present and independently runnable from
 `prototypes/web-v1`; it is not imported by production modules or included in the production CI gate.

@@ -162,15 +162,16 @@ class DomTableRenderer implements TableRenderer {
       view.root.remove();
       this.#containers.delete(id);
     }
-    for (const container of containerModels) {
+    for (const [index, container] of containerModels.entries()) {
       let view = this.#containers.get(container.id);
       if (!view) {
         view = createContainer(this.#document, container.id, container.kind);
         this.#containers.set(container.id, view);
+        this.#resizeObserver?.observe(view.cards);
       }
       setText(view.heading, container.label);
-      this.#containersRoot.append(view.root);
-      this.#resizeObserver?.observe(view.cards);
+      const existing = this.#containersRoot.children[index] ?? null;
+      if (existing !== view.root) this.#containersRoot.insertBefore(view.root, existing);
     }
 
     const expectedCards = new Set(model.level.cards.map(({ id }) => id));
@@ -179,6 +180,7 @@ class DomTableRenderer implements TableRenderer {
       card.remove();
       this.#cards.delete(id);
     }
+    const changed = new Map<HTMLElement, HTMLElement[]>();
     for (const definition of model.level.cards) {
       const state = model.session.cards[definition.id];
       if (!state) throw new RangeError(`Missing session card: ${definition.id}`);
@@ -192,31 +194,53 @@ class DomTableRenderer implements TableRenderer {
         card.className = "table-card";
         this.#cards.set(definition.id, card);
       }
+      const placementChanged =
+        card.parentElement !== destination.cards ||
+        card.dataset.logicalX !== String(state.placement.x) ||
+        card.dataset.logicalY !== String(state.placement.y) ||
+        card.dataset.shape !== (definition.visual?.shape ?? "rectangle");
       updateCard(card, definition, state, model);
       if (card.parentElement !== destination.cards) destination.cards.append(card);
+      if (placementChanged) {
+        const cards = changed.get(destination.cards) ?? [];
+        cards.push(card);
+        changed.set(destination.cards, cards);
+      }
     }
     if (focusedCardId) this.#cards.get(focusedCardId)?.focus({ preventScroll: true });
-    for (const view of this.#containers.values()) this.#projectSurface(view.cards);
+    for (const [surface, cards] of changed) this.#projectSurface(surface, cards);
   }
 
-  #projectSurface(surface: HTMLElement): void {
+  #projectSurface(
+    surface: HTMLElement,
+    cards: Iterable<HTMLElement> = surface.querySelectorAll<HTMLElement>("[data-card-id]"),
+  ): void {
     const view = this.#document.defaultView;
     if (!view) return;
-    for (const card of surface.querySelectorAll<HTMLElement>("[data-card-id]")) {
-      const area = resolveSurfacePlacementArea(surface, {
-        width: card.offsetWidth,
-        height: card.offsetHeight,
-      });
+    const areas = new Map<string, ReturnType<typeof resolveSurfacePlacementArea>>();
+    // Finish geometry reads before position writes to avoid repeated synchronous layout.
+    const positions = [...cards].map((card) => {
+      const size = { width: card.offsetWidth, height: card.offsetHeight };
+      const key = `${size.width}:${size.height}`;
+      const area = areas.get(key) ?? resolveSurfacePlacementArea(surface, size);
+      areas.set(key, area);
       const x = Number(card.dataset.logicalX);
       const y = Number(card.dataset.logicalY);
       const z = Number(card.style.getPropertyValue("--card-z"));
       const projected = projectPlacement(
         { containerId: surface.dataset.cardsFor ?? "", x, y, z },
         area,
-        { width: card.offsetWidth, height: card.offsetHeight },
+        size,
       );
-      card.style.left = `${area.left + projected.left}px`;
-      card.style.top = `${area.top + projected.top}px`;
+      return {
+        card,
+        left: `${area.left + projected.left}px`,
+        top: `${area.top + projected.top}px`,
+      };
+    });
+    for (const { card, left, top } of positions) {
+      if (card.style.left !== left) card.style.left = left;
+      if (card.style.top !== top) card.style.top = top;
     }
   }
 

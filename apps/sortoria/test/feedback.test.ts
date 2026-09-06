@@ -46,6 +46,33 @@ function ports() {
 }
 
 describe("application feedback", () => {
+  it("uses a softer contact for careful placement and follows landing intensity", () => {
+    const soft = feedbackPlan({ type: "card_dropped", impact: 0 });
+    const hard = feedbackPlan({ type: "card_dropped", impact: 1 });
+    expect(soft.haptic).toBe("card_drop_selection");
+    expect(hard.haptic).toBe("card_drop_light");
+    expect(soft.volume).toBeLessThan(hard.volume ?? 0);
+  });
+
+  it("merges near-simultaneous contacts without delaying the next quick throw", () => {
+    const platform = ports();
+    let now = 0;
+    const feedback = createFeedbackController({
+      ...platform,
+      lifecycle: lifecycle("active"),
+      now: () => now,
+      settings: () => ({ soundEnabled: true, hapticsEnabled: true }),
+    });
+    feedback.notify({ type: "card_dropped", impact: 0.8 });
+    now = 10;
+    feedback.notify({ type: "card_dropped", impact: 0.8 });
+    feedback.notify({ type: "card_lifted" });
+    expect(platform.hapticCues).toEqual(["card_drop_light"]);
+    now = 80;
+    feedback.notify({ type: "card_dropped", impact: 0.8 });
+    expect(platform.hapticCues).toEqual(["card_drop_light", "card_drop_light"]);
+    expect(platform.audioCues.filter((cue) => cue === "card_drop")).toHaveLength(2);
+  });
   it("maps domain and UI events to the minimal approved cue vocabulary", () => {
     expect(feedbackPlan({ type: "card_lifted" })).toMatchObject({
       audio: "card_lift",

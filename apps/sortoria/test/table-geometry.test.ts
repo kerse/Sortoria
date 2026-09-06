@@ -3,10 +3,21 @@ import { describe, expect, it } from "vitest";
 import {
   logicalPlacementProperties,
   projectPlacement,
+  surfaceExitFraction,
   unprojectPlacement,
 } from "../src/features/table/rendering/geometry.js";
 
 describe("table geometry adapter", () => {
+  it("tracks the last crossed field on diagonal overshoots and ignores missed fields", () => {
+    const start = { x: 40, y: 180 };
+    const end = { x: 140, y: -200 };
+    const left = { left: 0, top: 0, width: 100, height: 100 };
+    const right = { left: 104, top: 0, width: 100, height: 100 };
+    expect(surfaceExitFraction(start, end, left)).toBeCloseTo(180 / 380);
+    expect(surfaceExitFraction(start, end, right)).toBeNull();
+    expect(surfaceExitFraction({ x: 20, y: 20 }, { x: 20, y: 20 }, left)).toBe(1);
+    expect(surfaceExitFraction({ x: -10, y: 20 }, { x: -10, y: 200 }, left)).toBeNull();
+  });
   it("projects logical endpoints onto the card travel rectangle", () => {
     expect(
       projectPlacement(

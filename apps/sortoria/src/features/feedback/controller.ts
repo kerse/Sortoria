@@ -10,6 +10,7 @@ import { BASELINE_CARD_HAPTIC_PROFILE, type CardHapticProfile } from "./types.js
 type CuePlan = Readonly<{
   audio?: AudioCue;
   haptic?: HapticCue;
+  volume?: number;
   cooldownMs: number;
 }>;
 
@@ -29,8 +30,11 @@ function cardHapticCue(event: FeedbackEvent, profile: CardHapticProfile): Haptic
     return profile.lift === "off" ? undefined : `card_lift_${profile.lift}`;
   if (event.type === "drop_target_entered")
     return profile.dropTarget === "off" ? undefined : "drop_target_selection";
-  if (event.type === "card_dropped")
-    return profile.drop === "off" ? undefined : `card_drop_${profile.drop}`;
+  if (event.type === "card_dropped") {
+    if (profile.drop === "off") return undefined;
+    const style = event.impact !== undefined && event.impact < 0.35 ? "selection" : profile.drop;
+    return `card_drop_${style}`;
+  }
   return undefined;
 }
 
@@ -49,6 +53,9 @@ export function feedbackPlan(
   return {
     ...plan,
     ...(cardCue ? { haptic: cardCue } : {}),
+    ...(event.type === "card_dropped" && event.impact !== undefined
+      ? { volume: 0.35 + 0.4 * Math.max(0, Math.min(1, event.impact)) }
+      : {}),
     cooldownMs: hapticProfile.cooldownMs,
   };
 }
@@ -76,12 +83,27 @@ export function createFeedbackController(options: FeedbackControllerOptions): Fe
       if (disposed || !active) return;
       const plan = feedbackPlan(event, options.hapticProfile?.() ?? BASELINE_CARD_HAPTIC_PROFILE);
       const settings = options.settings();
-      if (settings.soundEnabled && plan.audio && allowed(`audio:${plan.audio}`, plan.cooldownMs))
-        void options.audio.play(plan.audio);
+      const cardEvent =
+        event.type === "card_lifted" ||
+        event.type === "card_dropped" ||
+        event.type === "drop_target_entered";
+      if (
+        settings.soundEnabled &&
+        plan.audio &&
+        allowed(`audio:${plan.audio}`, cardEvent ? Math.min(45, plan.cooldownMs) : plan.cooldownMs)
+      )
+        void options.audio.play(
+          plan.audio,
+          plan.volume === undefined ? undefined : { volume: plan.volume },
+        );
       if (
         settings.hapticsEnabled &&
         plan.haptic &&
-        allowed(`haptic:${event.type}`, plan.cooldownMs)
+        allowed(
+          `haptic:${event.type}`,
+          cardEvent ? Math.min(65, plan.cooldownMs) : plan.cooldownMs,
+        ) &&
+        (!cardEvent || allowed("haptic:card-contact", Math.min(35, plan.cooldownMs)))
       )
         void options.haptics.pulse(plan.haptic);
     },

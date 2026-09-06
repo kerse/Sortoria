@@ -1,4 +1,8 @@
-import { resolveSurfacePlacementArea, unprojectPlacement } from "../rendering/geometry.js";
+import {
+  resolveSurfacePlacementArea,
+  surfaceExitFraction,
+  unprojectPlacement,
+} from "../rendering/geometry.js";
 import {
   activationDistance,
   estimateReleaseVelocity,
@@ -47,6 +51,11 @@ type ActiveDrag = {
   dragging: boolean;
   samples: PointerSample[];
   layer?: HTMLElement | undefined;
+  shadow?: HTMLElement | undefined;
+  pickupTime: number;
+  pickupScale: number;
+  pickupHeight: number;
+  grabOffset: Readonly<{ x: number; y: number }>;
   targetId?: string | null | undefined;
   notifiedTargetId?: string | undefined;
   abortController?: AbortController | undefined;
@@ -113,6 +122,7 @@ function resolveRestingTarget(
   root: HTMLElement,
   active: ActiveDrag,
   point: Readonly<{ x: number; y: number }>,
+  releasePoint: Readonly<{ x: number; y: number }>,
 ): Readonly<{ target: DropTarget; overlap: number }> | null {
   const targets = allDropTargets(root);
   let majority: Readonly<{ target: DropTarget; overlap: number }> | null = null;
@@ -126,6 +136,27 @@ function resolveRestingTarget(
     } else if (Math.abs(overlap - majority.overlap) <= 0.0001) ambiguous = true;
   }
   if (majority && !ambiguous) return majority;
+  // An overshoot returns to the last field crossed, even when the off-screen
+  // endpoint happens to be closer to a different field.
+  const centerOffset = {
+    x: active.layerLeft + active.cardWidth / 2 - active.startX,
+    y: active.layerTop + active.cardHeight / 2 - active.startY,
+  };
+  let crossed: Readonly<{ target: DropTarget; fraction: number }> | null = null;
+  if (Math.hypot(point.x - releasePoint.x, point.y - releasePoint.y) > 0.5) {
+    for (const target of targets) {
+      const bounds = target.surface.getBoundingClientRect();
+      const fraction = surfaceExitFraction(
+        { x: releasePoint.x + centerOffset.x, y: releasePoint.y + centerOffset.y },
+        { x: point.x + centerOffset.x, y: point.y + centerOffset.y },
+        bounds,
+      );
+      if (fraction !== null && (!crossed || fraction > crossed.fraction))
+        crossed = { target, fraction };
+    }
+  }
+  if (crossed)
+    return { target: crossed.target, overlap: overlapRatio(active, point, crossed.target) };
   let nearest: Readonly<{ target: DropTarget; overlap: number; distance: number }> | null = null;
   for (const target of targets) {
     const corrected = clampPointerToTarget(active, target, point);
@@ -164,6 +195,7 @@ function createLayer(document: Document, active: ActiveDrag): HTMLElement {
   layer.removeAttribute("id");
   layer.removeAttribute("data-card-id");
   layer.removeAttribute("aria-describedby");
+  layer.tabIndex = -1;
   layer.dataset.dragLayerFor = active.cardId;
   layer.setAttribute("aria-hidden", "true");
   layer.classList.add("table-drag-layer");
@@ -171,8 +203,20 @@ function createLayer(document: Document, active: ActiveDrag): HTMLElement {
   layer.style.top = `${active.layerTop}px`;
   layer.style.width = `${active.cardWidth}px`;
   layer.style.height = `${active.cardHeight}px`;
-  layer.style.zIndex = `calc(var(--layer-lifted-card) + ${active.motionSequence})`;
-  document.body.append(layer);
+  layer.style.zIndex = `calc(var(--layer-lifted-card) + ${active.motionSequence * 2})`;
+  layer.style.boxShadow = "var(--elevation-resting)";
+  const shadow = document.createElement("div");
+  shadow.className = "table-drag-shadow";
+  shadow.setAttribute("aria-hidden", "true");
+  shadow.style.left = layer.style.left;
+  shadow.style.top = layer.style.top;
+  shadow.style.width = layer.style.width;
+  shadow.style.height = layer.style.height;
+  shadow.style.borderRadius =
+    document.defaultView?.getComputedStyle(active.card).borderRadius ?? "";
+  shadow.style.zIndex = `calc(var(--layer-lifted-card) + ${active.motionSequence * 2 - 1})`;
+  active.shadow = shadow;
+  document.body.append(shadow, layer);
   return layer;
 }
 
@@ -292,15 +336,16 @@ class PointerDragController implements DragController {
     finiteNonNegative(this.#options.feedbackThrottleMs, "feedback throttle");
     finiteNonNegative(this.#options.autoScrollEdge, "auto-scroll edge");
     finiteNonNegative(this.#options.autoScrollStep, "auto-scroll step");
-    options.root.addEventListener("pointerdown", this.#onPointerDown);
-    options.root.addEventListener("pointermove", this.#onPointerMove, { passive: false });
-    options.root.addEventListener("pointerup", this.#onPointerUp);
-    options.root.addEventListener("pointercancel", this.#onPointerCancel);
-    options.root.addEventListener("lostpointercapture", this.#onLostPointerCapture);
-    options.root.addEventListener("dragstart", this.#onNativeDragStart);
-    options.root.addEventListener("selectstart", this.#onSelectStart);
-    options.root.addEventListener("contextmenu", this.#onContextMenu);
-    options.root.addEventListener("click", this.#onClick, { capture: true });
+    // Released layers live above the table in body, including outside its bounds.
+    options.document.addEventListener("pointerdown", this.#onPointerDown);
+    options.document.addEventListener("pointermove", this.#onPointerMove, { passive: false });
+    options.document.addEventListener("pointerup", this.#onPointerUp);
+    options.document.addEventListener("pointercancel", this.#onPointerCancel);
+    options.document.addEventListener("lostpointercapture", this.#onLostPointerCapture);
+    options.document.addEventListener("dragstart", this.#onNativeDragStart);
+    options.document.addEventListener("selectstart", this.#onSelectStart);
+    options.document.addEventListener("contextmenu", this.#onContextMenu);
+    options.document.addEventListener("click", this.#onClick, { capture: true });
     options.document.addEventListener("visibilitychange", this.#onVisibilityChange);
     options.document.defaultView?.addEventListener("blur", this.#onWindowBlur);
     options.document.defaultView?.addEventListener("resize", this.#onGeometryChange);
@@ -352,11 +397,11 @@ class PointerDragController implements DragController {
   }
 
   #cardAtPointer(event: PointerEvent): HTMLElement | null {
-    for (const element of this.#options.document.elementsFromPoint(event.clientX, event.clientY)) {
-      const card = element.closest<HTMLElement>("[data-card-id]");
-      if (card?.dataset.cardId && this.#options.root.contains(card)) return card;
-    }
-    return null;
+    const element = this.#options.document.elementFromPoint(event.clientX, event.clientY);
+    const layer = element?.closest<HTMLElement>("[data-drag-layer-for]");
+    if (layer) return this.#finishing.get(layer.dataset.dragLayerFor ?? "")?.card ?? null;
+    const card = element?.closest<HTMLElement>("[data-card-id]");
+    return card && this.#options.root.contains(card) ? card : null;
   }
 
   #recordEvent(active: ActiveDrag, event: PointerEvent): void {
@@ -391,8 +436,13 @@ class PointerDragController implements DragController {
     const card = this.#cardAtPointer(event);
     const cardId = card?.dataset.cardId;
     if (!card || !cardId || !this.#options.root.contains(card)) return;
-    if (this.#activeByCard.has(cardId) || this.#finishing.has(cardId)) return;
+    if (this.#activeByCard.has(cardId)) return;
     if (this.#options.canStart && !this.#options.canStart(cardId)) return;
+    const interrupted = this.#finishing.get(cardId);
+    if (interrupted?.layer) {
+      this.#resumeDrag(interrupted, event);
+      return;
+    }
     const origin = card.getBoundingClientRect();
     const cardWidth = card.offsetWidth || origin.width;
     const cardHeight = card.offsetHeight || origin.height;
@@ -421,6 +471,10 @@ class PointerDragController implements DragController {
       dragging: false,
       samples: [],
       baseRotation,
+      pickupTime: performance.now(),
+      pickupScale: 1,
+      pickupHeight: 0,
+      grabOffset: { x: event.clientX - centerX, y: event.clientY - centerY },
     };
     this.#recordEvent(active, event);
     this.#activeByPointer.set(active.pointerId, active);
@@ -434,14 +488,82 @@ class PointerDragController implements DragController {
     }
   };
 
+  #resumeDrag(previous: ActiveDrag, event: PointerEvent): void {
+    const layer = previous.layer;
+    if (!layer) return;
+    this.#finishing.delete(previous.cardId);
+    previous.abortController?.abort();
+    previous.releaseCommit?.();
+    previous.releaseCommit = undefined;
+    const layerLeft = previous.layerLeft + previous.renderedX - previous.startX;
+    const layerTop = previous.layerTop + previous.renderedY - previous.startY;
+    const active: ActiveDrag = {
+      ...previous,
+      pointerId: event.pointerId,
+      pointerType: event.pointerType,
+      startX: event.clientX - previous.renderedX + previous.startX,
+      startY: event.clientY - previous.renderedY + previous.startY,
+      currentX: event.clientX,
+      currentY: event.clientY,
+      renderedX: event.clientX,
+      renderedY: event.clientY,
+      // Keep the layout origin fixed; rebasing it would round to layout pixels.
+      layerLeft: previous.layerLeft,
+      layerTop: previous.layerTop,
+      baseRotation: previous.renderedRotation,
+      settledRotation: undefined,
+      abortController: undefined,
+      commitPredecessor: undefined,
+      releaseCommit: undefined,
+      followFrame: undefined,
+      samples: [],
+      motionSequence: ++this.#motionSequence,
+      pickupTime: performance.now(),
+      pickupScale: previous.renderedScale,
+      pickupHeight: previous.renderedHeight,
+      grabOffset: {
+        x: event.clientX - (layerLeft + previous.cardWidth / 2),
+        y: event.clientY - (layerTop + previous.cardHeight / 2),
+      },
+    };
+    layer.style.zIndex = `calc(var(--layer-lifted-card) + ${active.motionSequence * 2})`;
+    if (active.shadow) {
+      active.shadow.style.zIndex = `calc(var(--layer-lifted-card) + ${active.motionSequence * 2 - 1})`;
+    }
+    this.#recordEvent(active, event);
+    this.#activeByPointer.set(active.pointerId, active);
+    this.#activeByCard.set(active.cardId, active);
+    if (this.#activeByPointer.size > 1) this.#stopAutoScroll();
+    this.#setLayerPose(
+      active,
+      event.clientX,
+      event.clientY,
+      active.pickupHeight,
+      active.baseRotation,
+      "held",
+      active.pickupScale,
+    );
+    this.#suppressedClicks.set(active.cardId, Number.POSITIVE_INFINITY);
+    event.preventDefault();
+    try {
+      active.card.setPointerCapture(event.pointerId);
+    } catch {
+      // Synthetic events may not be capturable.
+    }
+    this.#notify({ type: "drag_started", cardId: active.cardId }, true);
+    this.#moveLayer(active);
+    this.#reportActivity();
+  }
+
   #startDrag(active: ActiveDrag): void {
     active.dragging = true;
     active.layer = createLayer(this.#options.document, active);
     active.card.dataset.dragging = "true";
     active.card.setAttribute("aria-grabbed", "true");
-    this.#suppressedClicks.set(active.cardId, performance.now() + 700);
+    active.pickupTime = performance.now();
+    this.#suppressedClicks.set(active.cardId, Number.POSITIVE_INFINITY);
     this.#notify({ type: "drag_started", cardId: active.cardId }, true);
-    this.#setLayerPose(active, active.currentX, active.currentY, 1, active.baseRotation, "held");
+    this.#setHeldPose(active, active.currentX, active.currentY);
   }
 
   #setLayerPose(
@@ -461,40 +583,72 @@ class PointerDragController implements DragController {
     const material = this.#profile().material;
     const scale = explicitScale ?? 1 + material.liftScale * height;
     active.renderedScale = scale;
-    active.layer.style.transform = transformFor(active, x, y, rotation, scale);
+    const transform = transformFor(active, x, y, rotation, scale);
+    active.layer.style.transform = transform;
     active.layer.style.rotate = "none";
     active.layer.style.setProperty("--drag-rotation", String(rotation));
-    active.layer.style.boxShadow =
-      height <= 0
-        ? "var(--elevation-resting)"
-        : `0 ${1 + height * 21}px ${2 + height * 36}px rgb(37 26 21 / ${18 + height * 14}%)`;
+    if (active.shadow) {
+      active.shadow.style.transform = transform;
+      active.shadow.style.opacity = String(height);
+    }
     active.layer.dataset.motionPhase = phase;
     active.layer.style.setProperty("--drag-height", String(height));
+  }
+
+  #setHeldPose(active: ActiveDrag, x: number, y: number): void {
+    const reduced = this.#options.document.defaultView?.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const progress = reduced ? 1 : clamp((performance.now() - active.pickupTime) / 80, 0, 1);
+    const eased = 1 - (1 - progress) ** 2;
+    const height = active.pickupHeight + (1 - active.pickupHeight) * eased;
+    const scale =
+      active.pickupScale + (1 + this.#profile().material.liftScale - active.pickupScale) * eased;
+    // Keep the touched point anchored while the card rises around it.
+    const ratio = 1 - scale / active.pickupScale;
+    this.#setLayerPose(
+      active,
+      x + active.grabOffset.x * ratio,
+      y + active.grabOffset.y * ratio,
+      height,
+      active.baseRotation,
+      "held",
+      scale,
+    );
   }
 
   #moveLayer(active: ActiveDrag, forceDirect = false): void {
     if (!active.layer) return;
     const profile = this.#profile();
-    if (forceDirect || profile.followMode === "direct") {
+    if (forceDirect) {
       const view = this.#options.document.defaultView;
       if (active.followFrame && view) view.cancelAnimationFrame(active.followFrame);
       active.followFrame = undefined;
-      this.#setLayerPose(active, active.currentX, active.currentY, 1, active.baseRotation, "held");
+      this.#setHeldPose(active, active.currentX, active.currentY);
       return;
     }
     if (active.followFrame) return;
     const view = this.#options.document.defaultView;
     if (!view) {
-      this.#setLayerPose(active, active.currentX, active.currentY, 1, active.baseRotation, "held");
+      this.#setHeldPose(active, active.currentX, active.currentY);
       return;
     }
     const tick = (): void => {
       active.followFrame = undefined;
       if (this.#activeByPointer.get(active.pointerId) !== active || !active.layer) return;
-      const x = active.renderedX + (active.currentX - active.renderedX) * 0.45;
-      const y = active.renderedY + (active.currentY - active.renderedY) * 0.45;
-      this.#setLayerPose(active, x, y, 1, active.baseRotation, "held");
-      if (Math.hypot(active.currentX - x, active.currentY - y) > 0.5)
+      const ratio = 1 - active.renderedScale / active.pickupScale;
+      const previousX = active.renderedX - active.grabOffset.x * ratio;
+      const previousY = active.renderedY - active.grabOffset.y * ratio;
+      const x =
+        profile.followMode === "direct"
+          ? active.currentX
+          : previousX + (active.currentX - previousX) * 0.45;
+      const y =
+        profile.followMode === "direct"
+          ? active.currentY
+          : previousY + (active.currentY - previousY) * 0.45;
+      this.#setHeldPose(active, x, y);
+      if (Math.hypot(active.currentX - x, active.currentY - y) > 0.5 || active.renderedHeight < 1)
         active.followFrame = view.requestAnimationFrame(tick);
     };
     active.followFrame = view.requestAnimationFrame(tick);
@@ -556,6 +710,8 @@ class PointerDragController implements DragController {
   };
 
   #releaseCapture(active: ActiveDrag): void {
+    const owner = this.#activeByPointer.get(active.pointerId);
+    if (owner && owner !== active) return;
     try {
       if (active.card.hasPointerCapture(active.pointerId))
         active.card.releasePointerCapture(active.pointerId);
@@ -579,6 +735,7 @@ class PointerDragController implements DragController {
     active.followFrame = undefined;
     if (committed) active.card.dataset.dragHandoff = "true";
     active.layer?.remove();
+    active.shadow?.remove();
     delete active.card.dataset.dragging;
     active.card.removeAttribute("aria-grabbed");
     this.#clearCardSelection(active);
@@ -686,7 +843,14 @@ class PointerDragController implements DragController {
     const notifyLanding = (): void => {
       if (landed) return;
       landed = true;
-      this.#notify({ type: "card_landed", cardId: active.cardId }, true);
+      this.#notify(
+        {
+          type: "card_landed",
+          cardId: active.cardId,
+          impact: clamp(flight.endVelocity.speed / 2, 0, 1),
+        },
+        true,
+      );
     };
     if (!active.layer || !view || totalDurationMs <= 0) {
       this.#setLayerPose(
@@ -794,7 +958,7 @@ class PointerDragController implements DragController {
       "(prefers-reduced-motion: reduce)",
     ).matches;
     const velocity = estimateReleaseVelocity(active.samples, profile.inertia.sampleWindowMs);
-    const releasePoint = { x: active.currentX, y: active.currentY };
+    const releasePoint = { x: active.renderedX, y: active.renderedY };
     const projected = reduced
       ? {
           ...releasePoint,
@@ -810,10 +974,7 @@ class PointerDragController implements DragController {
       ? { deltaDegrees: 0, initialVelocityDegreesPerMs: 0, dampingPerMs: 0 }
       : projectAngularImpulse(
           velocity,
-          {
-            x: active.startX - (active.layerLeft + active.cardWidth / 2),
-            y: active.startY - (active.layerTop + active.cardHeight / 2),
-          },
+          active.grabOffset,
           { width: active.cardWidth, height: active.cardHeight },
           profile,
           directionRandomUnit,
@@ -856,7 +1017,7 @@ class PointerDragController implements DragController {
     active.currentX = restingPoint.x;
     active.currentY = restingPoint.y;
 
-    const resolved = resolveRestingTarget(this.#options.root, active, restingPoint);
+    const resolved = resolveRestingTarget(this.#options.root, active, restingPoint, releasePoint);
     const finalTarget = resolved?.target ?? null;
     const corrected = finalTarget
       ? clampPointerToTarget(active, finalTarget, restingPoint)
@@ -960,6 +1121,7 @@ class PointerDragController implements DragController {
     if (target && active.notifiedTargetId !== target.containerId)
       this.#updateTarget(active, target, true);
     void this.#finish(active);
+    this.#suppressedClicks.set(active.cardId, performance.now() + 700);
   };
 
   readonly #onPointerCancel = (event: PointerEvent): void => {
@@ -967,12 +1129,16 @@ class PointerDragController implements DragController {
   };
 
   readonly #onLostPointerCapture = (event: PointerEvent): void => {
-    this.#cancelActive(event.pointerId);
+    const active = this.#activeByPointer.get(event.pointerId);
+    if (active && (event.target === active.card || event.target === this.#options.document))
+      this.#cancelActive(event.pointerId);
   };
 
   #eventTargetsCard(event: Event): boolean {
     const target = event.target;
-    return target instanceof Element && Boolean(target.closest("[data-card-id]"));
+    return (
+      target instanceof Element && Boolean(target.closest("[data-card-id], [data-drag-layer-for]"))
+    );
   }
 
   readonly #onNativeDragStart = (event: DragEvent): void => {
@@ -991,7 +1157,8 @@ class PointerDragController implements DragController {
     const target = event.target;
     const cardId =
       target instanceof Element
-        ? target.closest<HTMLElement>("[data-card-id]")?.dataset.cardId
+        ? (target.closest<HTMLElement>("[data-card-id]")?.dataset.cardId ??
+          target.closest<HTMLElement>("[data-drag-layer-for]")?.dataset.dragLayerFor)
         : undefined;
     if (!cardId) return;
     const until = this.#suppressedClicks.get(cardId);
@@ -1023,6 +1190,7 @@ class PointerDragController implements DragController {
     this.#activeByCard.delete(active.cardId);
     this.#stopAutoScroll();
     this.#cleanup(active);
+    this.#suppressedClicks.set(active.cardId, performance.now() + 700);
     if (active.dragging) this.#notify({ type: "drag_cancelled", cardId: active.cardId }, true);
     this.#reportActivity();
   }
@@ -1041,16 +1209,16 @@ class PointerDragController implements DragController {
     if (this.#disposed) return;
     this.#disposed = true;
     this.cancel();
-    const { root, document } = this.#options;
-    root.removeEventListener("pointerdown", this.#onPointerDown);
-    root.removeEventListener("pointermove", this.#onPointerMove);
-    root.removeEventListener("pointerup", this.#onPointerUp);
-    root.removeEventListener("pointercancel", this.#onPointerCancel);
-    root.removeEventListener("lostpointercapture", this.#onLostPointerCapture);
-    root.removeEventListener("dragstart", this.#onNativeDragStart);
-    root.removeEventListener("selectstart", this.#onSelectStart);
-    root.removeEventListener("contextmenu", this.#onContextMenu);
-    root.removeEventListener("click", this.#onClick, { capture: true });
+    const { document } = this.#options;
+    document.removeEventListener("pointerdown", this.#onPointerDown);
+    document.removeEventListener("pointermove", this.#onPointerMove);
+    document.removeEventListener("pointerup", this.#onPointerUp);
+    document.removeEventListener("pointercancel", this.#onPointerCancel);
+    document.removeEventListener("lostpointercapture", this.#onLostPointerCapture);
+    document.removeEventListener("dragstart", this.#onNativeDragStart);
+    document.removeEventListener("selectstart", this.#onSelectStart);
+    document.removeEventListener("contextmenu", this.#onContextMenu);
+    document.removeEventListener("click", this.#onClick, { capture: true });
     document.removeEventListener("visibilitychange", this.#onVisibilityChange);
     document.defaultView?.removeEventListener("blur", this.#onWindowBlur);
     document.defaultView?.removeEventListener("resize", this.#onGeometryChange);

@@ -37,11 +37,11 @@ const waits = productionSources.flatMap(
   ({ source }) => source.match(/page\.waitForTimeout\(/gu) ?? [],
 );
 const documentedWaits = productionSources.flatMap(
-  ({ source }) => source.match(/E2E-01 fault-injection settle/gu) ?? [],
+  ({ source }) => source.match(/E2E-01 (?:fault-injection settle|gesture timing)/gu) ?? [],
 );
 if (waits.length !== documentedWaits.length)
-  throw new Error("Every waitForTimeout must be an explicitly documented fault-injection window");
+  throw new Error("Every waitForTimeout must document fault injection or gesture timing");
 
 console.log(
-  `E2E migration audit valid: ${prototypeFiles.length} prototype suites, ${productionFiles.length} production specs, ${waits.length} documented fault windows.`,
+  `E2E migration audit valid: ${prototypeFiles.length} prototype suites, ${productionFiles.length} production specs, ${waits.length} documented timing windows.`,
 );

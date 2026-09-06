@@ -1,6 +1,21 @@
 import { expect, it, vi } from "vitest";
 import { createBrowserHapticsPort, createHtmlAudioPort } from "../src/platform/web/index.js";
 
+it("applies the requested landing volume before starting playback", async () => {
+  let playedVolume = -1;
+  const element = {
+    currentTime: 0,
+    volume: 1,
+    pause() {},
+    async play() {
+      playedVolume = this.volume;
+    },
+  };
+  const audio = createHtmlAudioPort({ card_drop: "/drop.wav" }, () => element);
+  await audio.play("card_drop", { volume: 0.35 });
+  expect(playedVolume).toBe(0.35);
+});
+
 it("keeps unsupported browser feedback adapters silent", async () => {
   const create = vi.fn();
   const audio = createHtmlAudioPort({}, create);

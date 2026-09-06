@@ -19,10 +19,18 @@
   z-index: var(--layer-lifted-card);
   max-width: none;
   margin: 0;
-  pointer-events: none;
+  pointer-events: auto;
   touch-action: none;
   transform-origin: center;
-  will-change: transform, rotate, box-shadow;
+  will-change: transform;
   transition: none;
   animation: none;
+}
+
+.table-drag-shadow {
+  position: fixed;
+  pointer-events: none;
+  box-shadow: 0 22px 38px rgb(37 26 21 / 32%);
+  opacity: 0;
+  will-change: transform, opacity;
 }
