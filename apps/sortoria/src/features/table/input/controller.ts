@@ -265,7 +265,8 @@ class PointerDragController implements DragController {
     canStart?: DragControllerOptions["canStart"];
     onActiveChange?: DragControllerOptions["onActiveChange"];
   }>;
-  #active: ActiveDrag | null = null;
+  readonly #activeByPointer = new Map<number, ActiveDrag>();
+  readonly #activeByCard = new Map<string, ActiveDrag>();
   #disposed = false;
   readonly #finishing = new Map<string, ActiveDrag>();
   #lastFeedbackAt = Number.NEGATIVE_INFINITY;
@@ -307,7 +308,7 @@ class PointerDragController implements DragController {
   }
 
   get active(): boolean {
-    return this.#active !== null || this.#finishing.size > 0;
+    return this.#activeByPointer.size > 0 || this.#finishing.size > 0;
   }
 
   #reportActivity(): void {
@@ -382,15 +383,15 @@ class PointerDragController implements DragController {
   readonly #onPointerDown = (event: PointerEvent): void => {
     if (
       this.#disposed ||
-      this.#active !== null ||
-      !event.isPrimary ||
+      this.#activeByPointer.has(event.pointerId) ||
+      (!event.isPrimary && event.pointerType !== "touch") ||
       (event.button !== 0 && event.button !== -1)
     )
       return;
     const card = this.#cardAtPointer(event);
     const cardId = card?.dataset.cardId;
     if (!card || !cardId || !this.#options.root.contains(card)) return;
-    if (this.#finishing.has(cardId)) return;
+    if (this.#activeByCard.has(cardId) || this.#finishing.has(cardId)) return;
     if (this.#options.canStart && !this.#options.canStart(cardId)) return;
     const origin = card.getBoundingClientRect();
     const cardWidth = card.offsetWidth || origin.width;
@@ -422,7 +423,9 @@ class PointerDragController implements DragController {
       baseRotation,
     };
     this.#recordEvent(active, event);
-    this.#active = active;
+    this.#activeByPointer.set(active.pointerId, active);
+    this.#activeByCard.set(active.cardId, active);
+    if (this.#activeByPointer.size > 1) this.#stopAutoScroll();
     this.#reportActivity();
     try {
       card.setPointerCapture(event.pointerId);
@@ -487,7 +490,7 @@ class PointerDragController implements DragController {
     }
     const tick = (): void => {
       active.followFrame = undefined;
-      if (this.#active !== active || !active.layer) return;
+      if (this.#activeByPointer.get(active.pointerId) !== active || !active.layer) return;
       const x = active.renderedX + (active.currentX - active.renderedX) * 0.45;
       const y = active.renderedY + (active.currentY - active.renderedY) * 0.45;
       this.#setLayerPose(active, x, y, 1, active.baseRotation, "held");
@@ -498,12 +501,17 @@ class PointerDragController implements DragController {
   }
 
   #scheduleAutoScroll(): void {
+    if (this.#activeByPointer.size !== 1) {
+      this.#stopAutoScroll();
+      return;
+    }
     if (this.#scrollFrame !== 0) return;
     const view = this.#options.document.defaultView;
     if (!view) return;
     const tick = (): void => {
       this.#scrollFrame = 0;
-      const active = this.#active;
+      if (this.#activeByPointer.size !== 1) return;
+      const active = this.#activeByPointer.values().next().value;
       if (!active?.dragging) return;
       const edge = Math.min(this.#options.autoScrollEdge, view.innerHeight / 3);
       const direction =
@@ -533,8 +541,8 @@ class PointerDragController implements DragController {
   }
 
   readonly #onPointerMove = (event: PointerEvent): void => {
-    const active = this.#active;
-    if (!active || event.pointerId !== active.pointerId) return;
+    const active = this.#activeByPointer.get(event.pointerId);
+    if (!active) return;
     this.#recordEvent(active, event);
     if (!active.dragging) {
       const distance = Math.hypot(active.currentX - active.startX, active.currentY - active.startY);
@@ -935,10 +943,11 @@ class PointerDragController implements DragController {
   }
 
   readonly #onPointerUp = (event: PointerEvent): void => {
-    const active = this.#active;
-    if (!active || event.pointerId !== active.pointerId) return;
+    const active = this.#activeByPointer.get(event.pointerId);
+    if (!active) return;
     this.#recordEvent(active, event);
-    this.#active = null;
+    this.#activeByPointer.delete(active.pointerId);
+    this.#activeByCard.delete(active.cardId);
     if (!active.dragging) {
       this.#releaseCapture(active);
       this.#reportActivity();
@@ -954,11 +963,11 @@ class PointerDragController implements DragController {
   };
 
   readonly #onPointerCancel = (event: PointerEvent): void => {
-    if (this.#active?.pointerId === event.pointerId) this.#cancelActive();
+    this.#cancelActive(event.pointerId);
   };
 
   readonly #onLostPointerCapture = (event: PointerEvent): void => {
-    if (this.#active?.pointerId === event.pointerId) this.#cancelActive();
+    this.#cancelActive(event.pointerId);
   };
 
   #eventTargetsCard(event: Event): boolean {
@@ -1001,16 +1010,17 @@ class PointerDragController implements DragController {
   readonly #onGeometryChange = (): void => this.cancel();
 
   cancel(): void {
-    this.#cancelActive();
+    for (const pointerId of [...this.#activeByPointer.keys()]) this.#cancelActive(pointerId);
     for (const active of [...this.#finishing.values()]) this.#cancelFinishing(active);
     this.#stopAutoScroll();
     this.#reportActivity();
   }
 
-  #cancelActive(): void {
-    const active = this.#active;
+  #cancelActive(pointerId: number): void {
+    const active = this.#activeByPointer.get(pointerId);
     if (!active) return;
-    this.#active = null;
+    this.#activeByPointer.delete(active.pointerId);
+    this.#activeByCard.delete(active.cardId);
     this.#stopAutoScroll();
     this.#cleanup(active);
     if (active.dragging) this.#notify({ type: "drag_cancelled", cardId: active.cardId }, true);

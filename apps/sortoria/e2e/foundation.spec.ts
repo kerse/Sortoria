@@ -35,9 +35,10 @@ async function dispatchTouchPointer(
   x: number,
   y: number,
   pointerId: number,
+  isPrimary = true,
 ): Promise<void> {
   await page.evaluate(
-    ({ type, x, y, pointerId }) => {
+    ({ type, x, y, pointerId, isPrimary }) => {
       const target = document.elementFromPoint(x, y);
       if (!target) throw new Error(`No touch target at ${x},${y}`);
       target.dispatchEvent(
@@ -48,13 +49,13 @@ async function dispatchTouchPointer(
           buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1,
           clientX: x,
           clientY: y,
-          isPrimary: true,
+          isPrimary,
           pointerId,
           pointerType: "touch",
         }),
       );
     },
-    { type, x, y, pointerId },
+    { type, x, y, pointerId, isPrimary },
   );
 }
 
@@ -597,6 +598,104 @@ test("two and three rapid throws keep independent motion layers and commit every
   expect(new Set(drops.map(({ cardId }) => cardId)).size).toBe(3);
 });
 
+test("two touch pointers hold, move, and release different cards independently", async ({
+  page,
+}) => {
+  await page.goto("/renderer.html?slowDropMs=1000&landingHold=0&correctionDuration=0");
+  const [firstCardId, secondCardId] = await visibleFixtureCardIds(page, 2);
+  if (!firstCardId || !secondCardId) throw new Error("Missing simultaneous touch fixtures");
+  const first = await page.locator(`[data-card-id="${firstCardId}"]`).boundingBox();
+  const second = await page.locator(`[data-card-id="${secondCardId}"]`).boundingBox();
+  if (!first || !second) throw new Error("Missing simultaneous touch geometry");
+  const viewportWidth = await page.evaluate(() => window.innerWidth);
+  const gestures = [first, second].map((bounds) => {
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    return { x, y, direction: x > viewportWidth / 2 ? -1 : 1 };
+  });
+  const firstGesture = gestures[0];
+  const secondGesture = gestures[1];
+  if (!firstGesture || !secondGesture) throw new Error("Missing simultaneous gestures");
+
+  await dispatchTouchPointer(page, "pointerdown", firstGesture.x, firstGesture.y, 260, true);
+  await dispatchTouchPointer(page, "pointerdown", secondGesture.x, secondGesture.y, 261, false);
+  await dispatchTouchPointer(
+    page,
+    "pointermove",
+    firstGesture.x + firstGesture.direction * 24,
+    firstGesture.y,
+    260,
+    true,
+  );
+  await dispatchTouchPointer(
+    page,
+    "pointermove",
+    secondGesture.x + secondGesture.direction * 24,
+    secondGesture.y,
+    261,
+    false,
+  );
+  await expect(page.locator('[data-motion-phase="held"]')).toHaveCount(2);
+
+  await dispatchTouchPointer(
+    page,
+    "pointerup",
+    firstGesture.x + firstGesture.direction * 64,
+    firstGesture.y,
+    260,
+    true,
+  );
+  await expect(page.locator(`[data-drag-layer-for="${firstCardId}"]`)).not.toHaveAttribute(
+    "data-motion-phase",
+    "held",
+  );
+  await expect(page.locator(`[data-drag-layer-for="${secondCardId}"]`)).toHaveAttribute(
+    "data-motion-phase",
+    "held",
+  );
+
+  await dispatchTouchPointer(
+    page,
+    "pointermove",
+    secondGesture.x + secondGesture.direction * 72,
+    secondGesture.y + 12,
+    261,
+    false,
+  );
+  await dispatchTouchPointer(
+    page,
+    "pointerup",
+    secondGesture.x + secondGesture.direction * 72,
+    secondGesture.y + 12,
+    261,
+    false,
+  );
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(2);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  expect(
+    (await page.evaluate(() => window.rendererFixture.drops)).map(({ cardId }) => cardId),
+  ).toEqual([firstCardId, secondCardId]);
+  await expect(page.locator("[data-card-id][data-dragging]")).toHaveCount(0);
+});
+
+test("a second touch cannot capture a card already owned by another pointer", async ({ page }) => {
+  await page.goto("/renderer.html?inertia=0&landingHold=0&correctionDuration=0");
+  const [cardId] = await visibleFixtureCardIds(page, 1);
+  if (!cardId) throw new Error("Missing exclusive touch fixture");
+  const bounds = await page.locator(`[data-card-id="${cardId}"]`).boundingBox();
+  if (!bounds) throw new Error("Missing exclusive touch geometry");
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  await dispatchTouchPointer(page, "pointerdown", x, y, 270, true);
+  await dispatchTouchPointer(page, "pointerdown", x, y, 271, false);
+  await dispatchTouchPointer(page, "pointermove", x + 32, y, 270, true);
+  await dispatchTouchPointer(page, "pointermove", x - 32, y, 271, false);
+  await expect(page.locator(`[data-drag-layer-for="${cardId}"]`)).toHaveCount(1);
+  await dispatchTouchPointer(page, "pointercancel", x + 32, y, 270, true);
+  await dispatchTouchPointer(page, "pointercancel", x - 32, y, 271, false);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+});
+
 test("cancelling a new gesture does not cancel an older card in flight", async ({ page }) => {
   await page.goto("/renderer.html?landingHold=80&correctionDuration=80");
   const [firstCardId, secondCardId] = await visibleFixtureCardIds(page, 2);
@@ -1033,40 +1132,64 @@ test("pointer controller keeps taps neutral and recovers misses onto the nearest
   );
 });
 
-test("pointer controller rejects secondary pointers and cleans cancellation routes", async ({
+test("pointer controller isolates simultaneous cancellation and lost-capture routes", async ({
   page,
 }) => {
   await page.goto("/renderer.html");
-  await page.evaluate(() => {
-    const primary = document.querySelector<HTMLElement>('[data-card-id="fixture_card_17"]');
-    const secondary = document.querySelector<HTMLElement>('[data-card-id="fixture_card_16"]');
-    if (!primary || !secondary) throw new Error("Missing pointer fixtures");
-    const first = primary.getBoundingClientRect();
-    const second = secondary.getBoundingClientRect();
-    const send = (element: HTMLElement, type: string, pointerId: number, x: number, y: number) =>
-      element.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          button: type === "pointerdown" ? 0 : -1,
-          clientX: x,
-          clientY: y,
-          isPrimary: pointerId === 1,
-          pointerId,
-          pointerType: "touch",
-        }),
-      );
-    send(primary, "pointerdown", 1, first.left + 20, first.top + 20);
-    send(primary, "pointermove", 1, first.left + 60, first.top + 60);
-    send(secondary, "pointerdown", 2, second.left + 20, second.top + 20);
-    send(secondary, "pointermove", 2, second.left + 80, second.top + 80);
-  });
-  await expect(page.locator('[data-drag-layer-for="fixture_card_17"]')).toHaveCount(1);
-  await expect(page.locator('[data-drag-layer-for="fixture_card_16"]')).toHaveCount(0);
-  await page.locator('[data-card-id="fixture_card_17"]').dispatchEvent("pointercancel", {
-    pointerId: 1,
-    pointerType: "touch",
-    isPrimary: true,
-  });
+  const [firstCardId, secondCardId] = await visibleFixtureCardIds(page, 2);
+  if (!firstCardId || !secondCardId) throw new Error("Missing cancellation fixtures");
+  const first = await page.locator(`[data-card-id="${firstCardId}"]`).boundingBox();
+  const second = await page.locator(`[data-card-id="${secondCardId}"]`).boundingBox();
+  if (!first || !second) throw new Error("Missing cancellation geometry");
+  const viewportWidth = await page.evaluate(() => window.innerWidth);
+  const firstPoint = {
+    x: first.x + first.width / 2,
+    y: first.y + first.height / 2,
+    direction: first.x + first.width / 2 > viewportWidth / 2 ? -1 : 1,
+  };
+  const secondPoint = {
+    x: second.x + second.width / 2,
+    y: second.y + second.height / 2,
+    direction: second.x + second.width / 2 > viewportWidth / 2 ? -1 : 1,
+  };
+  await dispatchTouchPointer(page, "pointerdown", firstPoint.x, firstPoint.y, 1, true);
+  await dispatchTouchPointer(
+    page,
+    "pointermove",
+    firstPoint.x + firstPoint.direction * 40,
+    firstPoint.y,
+    1,
+    true,
+  );
+  await dispatchTouchPointer(page, "pointerdown", secondPoint.x, secondPoint.y, 2, false);
+  await dispatchTouchPointer(
+    page,
+    "pointermove",
+    secondPoint.x + secondPoint.direction * 40,
+    secondPoint.y,
+    2,
+    false,
+  );
+  await expect(page.locator(`[data-drag-layer-for="${firstCardId}"]`)).toHaveCount(1);
+  await expect(page.locator(`[data-drag-layer-for="${secondCardId}"]`)).toHaveCount(1);
+  await dispatchTouchPointer(
+    page,
+    "pointercancel",
+    firstPoint.x + firstPoint.direction * 40,
+    firstPoint.y,
+    1,
+    true,
+  );
+  await expect(page.locator(`[data-drag-layer-for="${firstCardId}"]`)).toHaveCount(0);
+  await expect(page.locator(`[data-drag-layer-for="${secondCardId}"]`)).toHaveCount(1);
+  await dispatchTouchPointer(
+    page,
+    "pointercancel",
+    secondPoint.x + secondPoint.direction * 40,
+    secondPoint.y,
+    2,
+    false,
+  );
   await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
   await expect(page.locator("[data-card-id][data-dragging]")).toHaveCount(0);
   expect(await page.evaluate(() => window.rendererFixture.dragEvents.at(-1)?.type)).toBe(
