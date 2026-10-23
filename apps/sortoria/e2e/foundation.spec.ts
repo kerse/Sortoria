@@ -1434,8 +1434,10 @@ test("gameplay check, correction, completion and replay preserve the best result
     })),
   ).toEqual(appleBeforeCheck);
 
+  // Recover the covered card through its keyboard action; pointer focus must not reorder piles.
   await page.locator('[data-card-id="apple"]').focus();
-  await dragCard(page, '[data-card-id="apple"]', '[data-cards-for="food"]');
+  await page.keyboard.press("Enter");
+  await page.locator('[data-destination-id="food"]').click();
   await expect(page.locator('[data-card-id="apple"]')).not.toHaveAttribute("aria-invalid", "true");
   await check.click();
   const result = page.getByTestId("gameplay-result");

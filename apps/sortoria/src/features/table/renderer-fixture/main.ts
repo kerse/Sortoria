@@ -130,6 +130,7 @@ const controller = createDragController({
   root,
   profile: {
     ...BASELINE_DRAG_INTERACTION_PROFILE,
+    boundaryMode: parameters.get("boundary") === "bounce" ? "bounce" : "return",
     inertia: { ...BASELINE_DRAG_INTERACTION_PROFILE.inertia, enabled: inertiaEnabled },
     material: BASELINE_DRAG_INTERACTION_PROFILE.material,
     correction: {

@@ -62,6 +62,7 @@ function decodeProfile(value: unknown): CardInteractionProfile | null {
     drag?: {
       activationDistance?: Record<string, unknown>;
       followMode?: unknown;
+      boundaryMode?: unknown;
       inertia?: Record<string, unknown>;
       material?: Record<string, unknown>;
       correction?: Record<string, unknown>;
@@ -82,6 +83,9 @@ function decodeProfile(value: unknown): CardInteractionProfile | null {
     !numberIn(activation.mouse, 0, 32) ||
     !numberIn(activation.pen, 0, 32) ||
     (candidate.drag?.followMode !== "direct" && candidate.drag?.followMode !== "smoothed") ||
+    (candidate.drag?.boundaryMode !== undefined &&
+      candidate.drag.boundaryMode !== "return" &&
+      candidate.drag.boundaryMode !== "bounce") ||
     typeof inertia.enabled !== "boolean" ||
     !numberIn(inertia.sampleWindowMs, 10, 250) ||
     !numberIn(inertia.minimumReleaseVelocity, 0, 5) ||
@@ -119,6 +123,7 @@ function decodeProfile(value: unknown): CardInteractionProfile | null {
         pen: activation.pen,
       },
       followMode: candidate.drag.followMode,
+      boundaryMode: candidate.drag.boundaryMode === "bounce" ? "bounce" : "return",
       inertia: {
         enabled: inertia.enabled,
         sampleWindowMs: inertia.sampleWindowMs,

@@ -12,6 +12,107 @@ async function visibleCards(page: Page) {
   );
 }
 
+test("touch picks up immediately, holds quietly and puts back without a move or click", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ hasTouch: true });
+  const page = await context.newPage();
+  try {
+    await page.clock.install();
+    await page.goto("/renderer.html");
+    await page.clock.pauseAt(new Date(Date.now() + 1000));
+    const card = (await visibleCards(page)).at(-1);
+    if (!card) throw new Error("Missing touch card");
+    const original = page.locator(`[data-card-id="${card.id}"]`);
+    const before = await original.boundingBox();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: card.x, y: card.y, id: 1 }],
+    });
+    const layer = page.locator(`[data-drag-layer-for="${card.id}"]`);
+    await expect(layer).toHaveAttribute("data-motion-phase", "held");
+    expect(await page.evaluate(() => window.rendererFixture.dragEvents.map((e) => e.type))).toEqual(
+      ["drag_started"],
+    );
+    await page.clock.runFor(1200);
+    expect(
+      await layer.evaluate((el) =>
+        Number((el as HTMLElement).style.getPropertyValue("--drag-height")),
+      ),
+    ).toBe(1);
+    expect(await page.evaluate(() => window.rendererFixture.dragEvents.length)).toBe(1);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.clock.runFor(150);
+    await expect(layer).toHaveCount(0);
+    expect(await original.boundingBox()).toEqual(before);
+    expect(await page.evaluate(() => window.rendererFixture.drops)).toEqual([]);
+    expect(await page.evaluate(() => window.rendererFixture.controllerActive)).toBe(false);
+    await expect(page.locator(".table-drag-shadow")).toHaveCount(0);
+
+    await page.goto("/gameplay.html");
+    const apple = page.locator('[data-card-id="apple"]');
+    await apple.tap();
+    await page.clock.runFor(150);
+    await expect(page.locator('[data-destination-id="food"]')).not.toBeVisible();
+    await apple.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator('[data-destination-id="food"]')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test("a touch drop stays above an older focused card in the pile", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/renderer.html?inertia=0");
+  const cards = await visibleCards(page);
+  const lower = cards.at(-1);
+  const upper = cards.at(-2);
+  if (!lower || !upper) throw new Error("Missing pile cards");
+  await page.locator(`[data-card-id="${lower.id}"]`).focus();
+  await page.evaluate(
+    ({ lower, upper }) => {
+      for (const [type, point] of [
+        ["pointerdown", upper],
+        ["pointermove", lower],
+        ["pointerup", lower],
+      ] as const) {
+        (document.elementFromPoint(point.x, point.y) ?? document).dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: 7,
+            pointerType: "touch",
+            isPrimary: true,
+            button: type === "pointerdown" ? 0 : -1,
+            clientX: point.x,
+            clientY: point.y,
+          }),
+        );
+      }
+    },
+    { lower, upper },
+  );
+  await expect.poll(() => page.evaluate(() => window.rendererFixture.drops.length)).toBe(1);
+  await expect(page.locator("[data-drag-layer-for]")).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      ({ x, y }) =>
+        document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-card-id]")?.dataset.cardId,
+      lower,
+    ),
+  ).toBe(upper.id);
+  await page.evaluate(() => window.rendererFixture.update());
+  expect(
+    await page.evaluate(
+      ({ x, y }) =>
+        document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-card-id]")?.dataset.cardId,
+      lower,
+    ),
+  ).toBe(upper.id);
+});
+
 test("committing a throw never drops the next card held by the same mouse pointer", async ({
   page,
 }) => {

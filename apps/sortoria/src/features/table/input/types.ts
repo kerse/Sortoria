@@ -13,6 +13,7 @@ export type DragPointerType = "mouse" | "pen" | "touch";
 export type DragInteractionProfile = Readonly<{
   activationDistance: Readonly<Record<DragPointerType, number>>;
   followMode: "direct" | "smoothed";
+  boundaryMode?: "return" | "bounce";
   inertia: Readonly<{
     enabled: boolean;
     sampleWindowMs: number;
@@ -43,6 +44,7 @@ export type DragInteractionProfile = Readonly<{
 export const BASELINE_DRAG_INTERACTION_PROFILE: DragInteractionProfile = Object.freeze({
   activationDistance: Object.freeze({ touch: 3, mouse: 8, pen: 8 }),
   followMode: "direct",
+  boundaryMode: "return",
   inertia: Object.freeze({
     enabled: true,
     sampleWindowMs: 90,

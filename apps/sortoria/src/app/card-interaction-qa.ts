@@ -159,6 +159,12 @@ export function mountCardInteractionQaPanel(
       drag: { ...profile.drag, inertia: { ...profile.drag.inertia, enabled } },
     }),
   );
+  choice(
+    "World boundary mode",
+    ["return", "bounce"] as const,
+    (profile) => profile.drag.boundaryMode ?? "return",
+    (profile, boundaryMode) => ({ ...profile, drag: { ...profile.drag, boundaryMode } }),
+  );
   const inertiaNumber = (
     label: string,
     key:

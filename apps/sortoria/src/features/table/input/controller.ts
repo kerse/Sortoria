@@ -1,3 +1,4 @@
+import { advanceBounce } from "./bounce.js";
 import {
   resolveSurfacePlacementArea,
   surfaceExitFraction,
@@ -338,6 +339,7 @@ class PointerDragController implements DragController {
     finiteNonNegative(this.#options.autoScrollStep, "auto-scroll step");
     // Released layers live above the table in body, including outside its bounds.
     options.document.addEventListener("pointerdown", this.#onPointerDown);
+    options.document.addEventListener("touchstart", this.#onTouchStart, { passive: false });
     options.document.addEventListener("pointermove", this.#onPointerMove, { passive: false });
     options.document.addEventListener("pointerup", this.#onPointerUp);
     options.document.addEventListener("pointercancel", this.#onPointerCancel);
@@ -438,6 +440,11 @@ class PointerDragController implements DragController {
     if (!card || !cardId || !this.#options.root.contains(card)) return;
     if (this.#activeByCard.has(cardId)) return;
     if (this.#options.canStart && !this.#options.canStart(cardId)) return;
+    if (event.pointerType === "touch") {
+      event.preventDefault();
+      const focused = this.#options.document.activeElement;
+      if (focused instanceof HTMLElement && focused.matches("[data-card-id]")) focused.blur();
+    }
     const interrupted = this.#finishing.get(cardId);
     if (interrupted?.layer) {
       this.#resumeDrag(interrupted, event);
@@ -486,6 +493,10 @@ class PointerDragController implements DragController {
     } catch {
       // Synthetic events and already-cancelled pointers may not be capturable.
     }
+    if (event.pointerType === "touch") {
+      this.#pickup(active);
+      this.#moveLayer(active);
+    }
   };
 
   #resumeDrag(previous: ActiveDrag, event: PointerEvent): void {
@@ -518,6 +529,7 @@ class PointerDragController implements DragController {
       followFrame: undefined,
       samples: [],
       motionSequence: ++this.#motionSequence,
+      dragging: true,
       pickupTime: performance.now(),
       pickupScale: previous.renderedScale,
       pickupHeight: previous.renderedHeight,
@@ -557,6 +569,11 @@ class PointerDragController implements DragController {
 
   #startDrag(active: ActiveDrag): void {
     active.dragging = true;
+    this.#pickup(active);
+  }
+
+  #pickup(active: ActiveDrag): void {
+    if (active.layer) return;
     active.layer = createLayer(this.#options.document, active);
     active.card.dataset.dragging = "true";
     active.card.setAttribute("aria-grabbed", "true");
@@ -700,7 +717,13 @@ class PointerDragController implements DragController {
     this.#recordEvent(active, event);
     if (!active.dragging) {
       const distance = Math.hypot(active.currentX - active.startX, active.currentY - active.startY);
-      if (distance < activationDistance(this.#profile(), active.pointerType)) return;
+      if (distance < activationDistance(this.#profile(), active.pointerType)) {
+        if (active.layer) {
+          event.preventDefault();
+          this.#moveLayer(active);
+        }
+        return;
+      }
       this.#startDrag(active);
     }
     event.preventDefault();
@@ -817,6 +840,130 @@ class PointerDragController implements DragController {
         frame = view.requestAnimationFrame(tick);
       };
       signal.addEventListener("abort", cancel, { once: true });
+      frame = view.requestAnimationFrame(tick);
+    });
+  }
+
+  async #animateBounce(
+    active: ActiveDrag,
+    velocity: Readonly<{ x: number; y: number; speed: number }>,
+    flightDuration: number,
+    angularVelocity: number,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const view = this.#options.document.defaultView;
+    if (!view || signal.aborted) return;
+    const profile = this.#profile();
+    const world = (
+      this.#options.root.querySelector<HTMLElement>(".tabletop") ?? this.#options.root
+    ).getBoundingClientRect();
+    const bounds = {
+      left: Math.max(0, world.left),
+      top: Math.max(0, world.top),
+      right: Math.min(view.innerWidth, world.right),
+      bottom: Math.min(view.innerHeight, world.bottom),
+    };
+    const offsetX = active.layerLeft + active.cardWidth / 2 - active.startX;
+    const offsetY = active.layerTop + active.cardHeight / 2 - active.startY;
+    const ratio = Math.min(
+      1,
+      profile.inertia.maximumReleaseVelocity / Math.max(velocity.speed, 0.001),
+    );
+    let state = {
+      x: active.renderedX + offsetX,
+      y: active.renderedY + offsetY,
+      rotation: active.renderedRotation,
+      vx: velocity.x * ratio,
+      vy: velocity.y * ratio,
+      angularVelocity,
+    };
+    const height = active.renderedHeight;
+    const duration = flightDuration + profile.material.maximumSlideDurationMs;
+    let elapsed = 0;
+    let landed = false;
+    await new Promise<void>((resolve) => {
+      let frame = 0;
+      let previous = performance.now();
+      const finish = (): void => {
+        signal.removeEventListener("abort", finish);
+        if (frame) view.cancelAnimationFrame(frame);
+        resolve();
+      };
+      const tick = (now: number): void => {
+        if (signal.aborted) {
+          finish();
+          return;
+        }
+        const next = Math.min(duration, elapsed + Math.max(0, now - previous));
+        previous = now;
+        // Fixed small steps keep damping, wall impulses and landing frame-rate independent.
+        while (elapsed < next) {
+          const dt = Math.min(
+            4,
+            next - elapsed,
+            elapsed < flightDuration ? flightDuration - elapsed : 4,
+          );
+          const airborne = elapsed < flightDuration;
+          const speed = Math.hypot(state.vx, state.vy);
+          const decay = airborne
+            ? Math.exp((-profile.inertia.airDragPerSecond * dt) / 1000)
+            : Math.max(0, speed - profile.material.surfaceFriction * dt) / Math.max(speed, 0.001);
+          state = advanceBounce(
+            state,
+            bounds,
+            {
+              width:
+                active.cardWidth *
+                (1 +
+                  profile.material.liftScale *
+                    Math.max(0, 1 - elapsed / Math.max(1, flightDuration))),
+              height:
+                active.cardHeight *
+                (1 +
+                  profile.material.liftScale *
+                    Math.max(0, 1 - elapsed / Math.max(1, flightDuration))),
+            },
+            dt,
+          );
+          state = {
+            ...state,
+            vx: state.vx * decay,
+            vy: state.vy * decay,
+            angularVelocity: state.angularVelocity * Math.exp(-0.012 * dt),
+          };
+          elapsed += dt;
+          if (!landed && elapsed >= flightDuration) {
+            landed = true;
+            this.#notify(
+              {
+                type: "card_landed",
+                cardId: active.cardId,
+                impact: clamp(Math.hypot(state.vx, state.vy) / 2, 0, 1),
+              },
+              true,
+            );
+            state = {
+              ...state,
+              vx: state.vx * profile.material.surfaceVelocityTransfer,
+              vy: state.vy * profile.material.surfaceVelocityTransfer,
+            };
+          }
+        }
+        this.#setLayerPose(
+          active,
+          state.x - offsetX,
+          state.y - offsetY,
+          height * Math.max(0, 1 - elapsed / Math.max(1, flightDuration)),
+          state.rotation,
+          elapsed < flightDuration ? "flight" : "slide",
+        );
+        if (elapsed >= duration) {
+          finish();
+          return;
+        }
+        frame = view.requestAnimationFrame(tick);
+      };
+      signal.addEventListener("abort", finish, { once: true });
       frame = view.requestAnimationFrame(tick);
     });
   }
@@ -990,7 +1137,7 @@ class PointerDragController implements DragController {
       rotationCandidate < -MAX_RESTING_ROTATION_DEGREES
     )
       rotationCandidate = active.baseRotation - rotationDelta;
-    const finalRotation =
+    let finalRotation =
       Math.round(
         clamp(rotationCandidate, -MAX_RESTING_ROTATION_DEGREES, MAX_RESTING_ROTATION_DEGREES) * 100,
       ) / 100;
@@ -1003,17 +1150,43 @@ class PointerDragController implements DragController {
     const slide = reduced
       ? { ...projected, distance: 0, durationMs: 0, initialSpeed: 0, deceleration: 0 }
       : projectSurfaceSlide(projected, projected.endVelocity, profile.material);
-    await this.#animateRelease(
-      active,
-      projected,
-      slide,
-      flightDuration,
-      finalRotation,
-      angular.dampingPerMs,
-      signal,
-    );
+    const bouncing = profile.boundaryMode === "bounce" && !reduced && projected.distance > 0;
+    if (bouncing) {
+      await this.#animateBounce(
+        active,
+        velocity,
+        flightDuration,
+        angular.initialVelocityDegreesPerMs,
+        signal,
+      );
+      finalRotation = clamp(
+        active.renderedRotation,
+        -MAX_RESTING_ROTATION_DEGREES,
+        MAX_RESTING_ROTATION_DEGREES,
+      );
+      active.settledRotation = finalRotation;
+      if (!signal.aborted && Math.abs(finalRotation - active.renderedRotation) > 0.01)
+        await this.#animatePose(active, { x: active.renderedX, y: active.renderedY }, 120, signal, {
+          height: 0,
+          rotation: finalRotation,
+          phase: "slide",
+        });
+    } else
+      await this.#animateRelease(
+        active,
+        projected,
+        slide,
+        flightDuration,
+        finalRotation,
+        angular.dampingPerMs,
+        signal,
+      );
     if (signal.aborted) return null;
-    const restingPoint = slide.distance >= 0.5 ? slide : projected;
+    const restingPoint = bouncing
+      ? { x: active.renderedX, y: active.renderedY }
+      : slide.distance >= 0.5
+        ? slide
+        : projected;
     active.currentX = restingPoint.x;
     active.currentY = restingPoint.y;
 
@@ -1110,6 +1283,13 @@ class PointerDragController implements DragController {
     this.#activeByPointer.delete(active.pointerId);
     this.#activeByCard.delete(active.cardId);
     if (!active.dragging) {
+      if (active.layer) {
+        event.preventDefault();
+        this.#moveLayer(active, true);
+        this.#suppressedClicks.set(active.cardId, performance.now() + 700);
+        void this.#putBack(active);
+        return;
+      }
       this.#releaseCapture(active);
       this.#reportActivity();
       return;
@@ -1122,6 +1302,39 @@ class PointerDragController implements DragController {
       this.#updateTarget(active, target, true);
     void this.#finish(active);
     this.#suppressedClicks.set(active.cardId, performance.now() + 700);
+  };
+
+  async #putBack(active: ActiveDrag): Promise<void> {
+    this.#finishing.set(active.cardId, active);
+    active.abortController = new AbortController();
+    const { signal } = active.abortController;
+    const reduced = this.#options.document.defaultView?.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    try {
+      await this.#animatePose(
+        active,
+        { x: active.startX, y: active.startY },
+        reduced ? 0 : 100,
+        signal,
+        { height: 0, rotation: active.baseRotation, phase: "correction", scale: 1 },
+      );
+    } finally {
+      if (this.#finishing.get(active.cardId) === active) {
+        this.#cleanup(active);
+        this.#finishing.delete(active.cardId);
+        this.#reportActivity();
+      }
+    }
+  }
+
+  readonly #onTouchStart = (event: TouchEvent): void => {
+    // Cancel native long-press/click synthesis only for cards owned by this table.
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const card = target.closest<HTMLElement>("[data-card-id], [data-drag-layer-for]");
+    const id = card?.dataset.cardId ?? card?.dataset.dragLayerFor;
+    if (id && (this.#activeByCard.has(id) || this.#finishing.has(id))) event.preventDefault();
   };
 
   readonly #onPointerCancel = (event: PointerEvent): void => {
@@ -1161,6 +1374,13 @@ class PointerDragController implements DragController {
           target.closest<HTMLElement>("[data-drag-layer-for]")?.dataset.dragLayerFor)
         : undefined;
     if (!cardId) return;
+    // Keyboard and assistive activation remain available, including after a touch.
+    if (event.detail === 0) return;
+    if ("pointerType" in event && event.pointerType === "touch") {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     const until = this.#suppressedClicks.get(cardId);
     if (until === undefined) return;
     this.#suppressedClicks.delete(cardId);
@@ -1211,6 +1431,7 @@ class PointerDragController implements DragController {
     this.cancel();
     const { document } = this.#options;
     document.removeEventListener("pointerdown", this.#onPointerDown);
+    document.removeEventListener("touchstart", this.#onTouchStart);
     document.removeEventListener("pointermove", this.#onPointerMove);
     document.removeEventListener("pointerup", this.#onPointerUp);
     document.removeEventListener("pointercancel", this.#onPointerCancel);

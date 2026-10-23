@@ -17,6 +17,26 @@ function memoryStorage(initial?: string) {
 }
 
 describe("card interaction QA profile", () => {
+  it("persists boundary mode and reads older profiles as return mode", () => {
+    const storage = memoryStorage();
+    const runtime = createCardInteractionProfileRuntime(storage, "qa");
+    runtime.update({
+      ...runtime.current(),
+      drag: { ...runtime.current().drag, boundaryMode: "bounce" },
+    });
+    expect(createCardInteractionProfileRuntime(storage, "qa").current().drag.boundaryMode).toBe(
+      "bounce",
+    );
+    const legacy = JSON.parse(runtime.exportJson());
+    delete legacy.drag.boundaryMode;
+    expect(
+      createCardInteractionProfileRuntime(memoryStorage(JSON.stringify(legacy)), "qa").current()
+        .drag.boundaryMode,
+    ).toBe("return");
+    runtime.reset();
+    expect(runtime.current().drag.boundaryMode).toBe("return");
+  });
+
   it("persists independently, exports one JSON line and resets to production baseline", () => {
     const storage = memoryStorage();
     const runtime = createCardInteractionProfileRuntime(storage, "qa");
