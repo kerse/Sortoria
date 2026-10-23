@@ -48,9 +48,9 @@ describe("session creation", () => {
     expect(result.ok && result.state.layoutProfile).toEqual(profile);
   });
 
-  it("creates exactly one bounded, container-local pose per card for 1–18 cards", () => {
+  it("creates exactly one bounded, container-local pose per card for 1–64 cards", () => {
     fc.assert(
-      fc.property(fc.integer({ min: 1, max: 18 }), fc.nat(), (count, seed) => {
+      fc.property(fc.integer({ min: 1, max: 64 }), fc.nat(), (count, seed) => {
         const level = levelWithCards(count);
         const state = createSession(level, seed);
         expect(Object.keys(state.cards)).toEqual(level.cards.map(({ id }) => id));
@@ -68,7 +68,7 @@ describe("session creation", () => {
     );
   });
 
-  it.each([0, 19])("rejects an invalid %i-card level", (count) => {
+  it.each([0, 65])("rejects an invalid %i-card level", (count) => {
     expect(() => createSession(levelWithCards(count), 1)).toThrow(RangeError);
   });
 });

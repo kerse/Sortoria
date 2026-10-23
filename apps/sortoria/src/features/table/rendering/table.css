@@ -39,7 +39,7 @@
 
 .tabletop__containers {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--table-zone-count, 2), minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr) minmax(0, 2fr);
   gap: 0.25rem;
   min-width: 0;
@@ -185,4 +185,50 @@
   .table-card {
     transition-property: opacity;
   }
+}
+
+/* The clipped image owns pointer hit testing; transparent pixels and holes expose cards below. */
+.table-card[data-image-ready="cutout"] {
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 3px rgb(37 26 21 / 25%));
+  contain: layout style;
+  pointer-events: none;
+}
+
+.table-card__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.table-card[data-image-ready="cutout"] > .table-card__image {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.table-card[data-image-ready="cutout"] > .table-card__label,
+.table-card[data-image-ready="cutout"] > .table-card__feedback {
+  display: none;
+}
+
+.table-card[data-image-ready="cutout"][data-feedback="incorrect"] {
+  background: transparent;
+  filter: drop-shadow(0 0 4px var(--color-error));
+}
+
+.table-card[data-image-ready="cutout"]:focus-visible {
+  filter: drop-shadow(0 0 4px var(--color-focus));
+}
+
+.table-card[data-image-ready="image"] > .table-card__image {
+  height: 65%;
+  object-fit: contain;
 }

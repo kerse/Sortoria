@@ -1,3 +1,4 @@
+import { MAX_CARDS_PER_LEVEL } from "@sortoria/game-contracts";
 import type { LevelDefinition, Placement } from "@sortoria/game-contracts";
 import { canonicalSeed, createRandom, randomInteger } from "./random.js";
 import type {
@@ -30,8 +31,8 @@ function validProfile(profile: LayoutProfile): boolean {
 
 function assertLevel(level: LevelDefinition, profile: LayoutProfile): void {
   if (!validProfile(profile)) throw new RangeError("invalid logical layout profile");
-  if (level.cards.length < 1 || level.cards.length > 18)
-    throw new RangeError("level must contain 1–18 cards");
+  if (level.cards.length < 1 || level.cards.length > MAX_CARDS_PER_LEVEL)
+    throw new RangeError(`level must contain 1–${MAX_CARDS_PER_LEVEL} cards`);
   if (new Set(level.cards.map(({ id }) => id)).size !== level.cards.length)
     throw new RangeError("level card IDs must be unique");
   if (new Set(level.categories.map(({ id }) => id)).size !== level.categories.length)

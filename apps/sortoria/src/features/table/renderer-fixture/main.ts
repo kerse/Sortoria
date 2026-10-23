@@ -1,3 +1,4 @@
+import alphaLeafUrl from "./assets/alpha-leaf.png?url";
 import type { LevelDefinition, LocalizationKey } from "@sortoria/game-contracts";
 import type { SessionState } from "@sortoria/game-core";
 import {
@@ -25,19 +26,27 @@ const landingHold = landingHoldParameter === null ? Number.NaN : Number(landingH
 const correctionDuration =
   correctionDurationParameter === null ? Number.NaN : Number(correctionDurationParameter);
 
+const cutoutFixture = parameters.get("cutout") === "1";
 const shapes = ["rectangle", "circle", "portrait", "flag", "cutout"] as const;
-const cards: LevelDefinition["cards"] = Array.from({ length: 18 }, (_, index) => ({
-  id: `fixture_card_${index}`,
-  titleKey: `cards.fixture_${index}.title`,
-  correctCategoryId: index % 2 === 0 ? "food" : "not_food",
-  explanationKey: `cards.fixture_${index}.explanation`,
-  visual: {
-    kind: "image",
-    assetId: `fixture_asset_${index}`,
-    shape: shapes[index % shapes.length] ?? "rectangle",
-    altKey: `cards.fixture_${index}.alt`,
-  },
-}));
+const cards: LevelDefinition["cards"] = Array.from(
+  { length: cutoutFixture ? 2 : 18 },
+  (_, index) => ({
+    id: `fixture_card_${index}`,
+    titleKey: `cards.fixture_${index}.title`,
+    correctCategoryId: index % 2 === 0 ? "food" : "not_food",
+    explanationKey: `cards.fixture_${index}.explanation`,
+    visual: {
+      kind: "image",
+      assetId: `fixture_asset_${index}`,
+      shape: cutoutFixture
+        ? index === 0
+          ? "rectangle"
+          : "cutout"
+        : (shapes[index % shapes.length] ?? "rectangle"),
+      altKey: `cards.fixture_${index}.alt`,
+    },
+  }),
+);
 
 const level: LevelDefinition = {
   id: "renderer_fixture",
@@ -55,6 +64,7 @@ const level: LevelDefinition = {
 };
 
 function placement(index: number, containerId = "table") {
+  if (cutoutFixture) return { placement: { containerId, x: 5000, y: 5000, z: index }, rotation: 0 };
   const edge = index < 5 ? 0 : index < 10 ? 10_000 : undefined;
   const overlap = index >= 16;
   return {
@@ -103,6 +113,18 @@ function render(): void {
       trayLabel: pseudo ? "⟦ Cards waiting to be sorted ⟧" : "Cards",
     },
     localize,
+    ...(cutoutFixture
+      ? {
+          resolveAsset: (assetId: string) =>
+            assetId === "fixture_asset_0"
+              ? undefined
+              : parameters.get("imageSlow") === "1"
+                ? "/delayed-cutout.png"
+                : parameters.get("imageError") === "1"
+                  ? "missing-cutout.png"
+                  : alphaLeafUrl,
+        }
+      : {}),
   });
 }
 render();

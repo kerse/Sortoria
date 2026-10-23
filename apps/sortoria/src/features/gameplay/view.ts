@@ -59,12 +59,14 @@ export function createGameplayView(
     copy: GameplayCopy;
     explanationPolicy: GameplayExplanationPolicy;
     nextAction?: GameplayNextAction;
+    onReplay?: () => void;
     accessibleMove?: Readonly<{
       enabled(model: GameplayModel): boolean;
     }>;
     feedback?: FeedbackPort;
     lifecycle?: LifecyclePort;
     dragProfile?: (() => DragInteractionProfile) | undefined;
+    resolveAsset?: ((assetId: string) => string | undefined) | undefined;
     localize(key: LocalizationKey): string;
   }>,
 ): GameplayView {
@@ -134,6 +136,7 @@ export function createGameplayView(
         ...(accessibleMoveEnabled ? { moveActionLabel: copy.moveActionLabel } : {}),
       },
       localize,
+      ...(options.resolveAsset ? { resolveAsset: options.resolveAsset } : {}),
     });
     check.disabled = dragActive || !model.canCheck;
     status.textContent =
@@ -202,6 +205,10 @@ export function createGameplayView(
     }
   };
   const onReplay = (): void => {
+    if (options.onReplay) {
+      options.onReplay();
+      return;
+    }
     if (controller.replay()) tableMount.querySelector<HTMLElement>("[data-card-id]")?.focus();
   };
   const onNext = (): void => {

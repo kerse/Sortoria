@@ -1,3 +1,5 @@
+export const MAX_CARDS_PER_LEVEL = 64;
+
 export type Identifier = string;
 export type Locale = string;
 export type LocalizationKey = string;

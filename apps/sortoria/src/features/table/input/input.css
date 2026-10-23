@@ -34,3 +34,22 @@
   opacity: 0;
   will-change: transform, opacity;
 }
+
+.table-drag-shadow[data-silhouette="true"] {
+  box-shadow: none;
+  filter: blur(12px);
+}
+
+.table-drag-shadow[data-silhouette="true"] > .table-card__image {
+  transform: translateY(22px);
+  filter: brightness(0);
+  opacity: 0.32;
+}
+
+.table-card.table-drag-layer[data-image-ready="cutout"] {
+  pointer-events: none;
+}
+
+.table-card[data-dragging="true"] > .table-card__image {
+  pointer-events: none;
+}

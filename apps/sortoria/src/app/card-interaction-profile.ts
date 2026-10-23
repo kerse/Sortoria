@@ -63,6 +63,8 @@ function decodeProfile(value: unknown): CardInteractionProfile | null {
       activationDistance?: Record<string, unknown>;
       followMode?: unknown;
       boundaryMode?: unknown;
+      rotationEnabled?: unknown;
+      rotationReturnEnabled?: unknown;
       inertia?: Record<string, unknown>;
       material?: Record<string, unknown>;
       correction?: Record<string, unknown>;
@@ -86,6 +88,10 @@ function decodeProfile(value: unknown): CardInteractionProfile | null {
     (candidate.drag?.boundaryMode !== undefined &&
       candidate.drag.boundaryMode !== "return" &&
       candidate.drag.boundaryMode !== "bounce") ||
+    (candidate.drag?.rotationEnabled !== undefined &&
+      typeof candidate.drag.rotationEnabled !== "boolean") ||
+    (candidate.drag?.rotationReturnEnabled !== undefined &&
+      typeof candidate.drag.rotationReturnEnabled !== "boolean") ||
     typeof inertia.enabled !== "boolean" ||
     !numberIn(inertia.sampleWindowMs, 10, 250) ||
     !numberIn(inertia.minimumReleaseVelocity, 0, 5) ||
@@ -124,6 +130,12 @@ function decodeProfile(value: unknown): CardInteractionProfile | null {
       },
       followMode: candidate.drag.followMode,
       boundaryMode: candidate.drag.boundaryMode === "bounce" ? "bounce" : "return",
+      ...(typeof candidate.drag.rotationEnabled === "boolean"
+        ? { rotationEnabled: candidate.drag.rotationEnabled }
+        : {}),
+      ...(typeof candidate.drag.rotationReturnEnabled === "boolean"
+        ? { rotationReturnEnabled: candidate.drag.rotationReturnEnabled }
+        : {}),
       inertia: {
         enabled: inertia.enabled,
         sampleWindowMs: inertia.sampleWindowMs,

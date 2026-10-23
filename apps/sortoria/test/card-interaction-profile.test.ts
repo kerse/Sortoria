@@ -104,3 +104,27 @@ describe("card interaction QA profile", () => {
     });
   });
 });
+
+it("persists an explicitly disabled rotation option", () => {
+  const storage = memoryStorage();
+  const runtime = createCardInteractionProfileRuntime(storage, "qa");
+  runtime.update({
+    ...runtime.current(),
+    drag: { ...runtime.current().drag, rotationEnabled: false },
+  });
+  expect(createCardInteractionProfileRuntime(storage, "qa").current().drag.rotationEnabled).toBe(
+    false,
+  );
+});
+
+it("saves automatic straightening independently of rotation", () => {
+  const storage = memoryStorage();
+  const runtime = createCardInteractionProfileRuntime(storage, "qa");
+  runtime.update({
+    ...runtime.current(),
+    drag: { ...runtime.current().drag, rotationEnabled: true, rotationReturnEnabled: false },
+  });
+  const drag = createCardInteractionProfileRuntime(storage, "qa").current().drag;
+  expect(drag.rotationEnabled).toBe(true);
+  expect(drag.rotationReturnEnabled).toBe(false);
+});

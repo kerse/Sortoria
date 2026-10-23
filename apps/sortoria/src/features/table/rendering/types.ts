@@ -12,6 +12,7 @@ export type TableRendererModel = Readonly<{
   level: LevelDefinition;
   session: SessionState;
   copy: TableCopy;
+  resolveAsset?(assetId: string): string | undefined;
   localize(key: LocalizationKey): string;
 }>;
 

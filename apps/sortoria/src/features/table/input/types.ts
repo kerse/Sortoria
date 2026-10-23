@@ -14,6 +14,9 @@ export type DragInteractionProfile = Readonly<{
   activationDistance: Readonly<Record<DragPointerType, number>>;
   followMode: "direct" | "smoothed";
   boundaryMode?: "return" | "bounce";
+  rotationEnabled?: boolean;
+  /** Restore a small resting angle after a throw; false preserves the landing orientation. */
+  rotationReturnEnabled?: boolean;
   inertia: Readonly<{
     enabled: boolean;
     sampleWindowMs: number;

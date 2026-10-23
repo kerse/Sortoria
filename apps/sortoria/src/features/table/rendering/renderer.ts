@@ -1,3 +1,4 @@
+import { createCardImageRegistry } from "./card-image.js";
 import type { CardDefinition, CategoryDefinition } from "@sortoria/game-contracts";
 import type { CardSessionState } from "@sortoria/game-core";
 import {
@@ -105,6 +106,7 @@ class DomTableRenderer implements TableRenderer {
   readonly #cards = new Map<string, HTMLButtonElement>();
   readonly #containers = new Map<string, ContainerView>();
   readonly #resizeObserver: ResizeObserver | undefined;
+  readonly #images: ReturnType<typeof createCardImageRegistry>;
   #disposed = false;
 
   constructor(document: Document, mount: HTMLElement) {
@@ -131,6 +133,7 @@ class DomTableRenderer implements TableRenderer {
       : undefined;
     clear(mount);
     mount.append(this.#table);
+    this.#images = createCardImageRegistry(document, this.#table);
   }
 
   update(model: TableRendererModel): void {
@@ -141,6 +144,11 @@ class DomTableRenderer implements TableRenderer {
     const focusedCardId =
       activeElement instanceof HTMLElement ? activeElement.dataset.cardId : undefined;
     this.#table.setAttribute("aria-label", model.copy.tableLabel);
+    this.#table.dataset.zoneCount = String(model.level.categories.length);
+    this.#containersRoot.style.setProperty(
+      "--table-zone-count",
+      String(model.level.categories.length),
+    );
     setText(this.#title, model.localize(model.level.titleKey));
 
     const containerModels = [
@@ -177,6 +185,7 @@ class DomTableRenderer implements TableRenderer {
     const expectedCards = new Set(model.level.cards.map(({ id }) => id));
     for (const [id, card] of this.#cards) {
       if (expectedCards.has(id)) continue;
+      this.#images.release(card);
       card.remove();
       this.#cards.delete(id);
     }
@@ -200,6 +209,15 @@ class DomTableRenderer implements TableRenderer {
         card.dataset.logicalY !== String(state.placement.y) ||
         card.dataset.shape !== (definition.visual?.shape ?? "rectangle");
       updateCard(card, definition, state, model);
+      this.#images.update(
+        card,
+        definition.visual ? model.resolveAsset?.(definition.visual.assetId) : undefined,
+        definition.visual?.shape === "cutout",
+        () => {
+          const surface = card.parentElement;
+          if (surface && card.isConnected) this.#projectSurface(surface);
+        },
+      );
       if (card.parentElement !== destination.cards) destination.cards.append(card);
       if (placementChanged) {
         const cards = changed.get(destination.cards) ?? [];
@@ -219,7 +237,25 @@ class DomTableRenderer implements TableRenderer {
     if (!view) return;
     const areas = new Map<string, ReturnType<typeof resolveSurfacePlacementArea>>();
     // Finish geometry reads before position writes to avoid repeated synchronous layout.
-    const positions = [...cards].map((card) => {
+    const cardList = [...cards];
+    // Preserve source aspect ratio even when a field is too small for the preferred card size.
+    const imageSizes = cardList
+      .filter((card) => card.dataset.imageReady === "cutout")
+      .map((card) => {
+        const ratio = Number(card.style.getPropertyValue("--card-image-ratio")) || 1;
+        const style = view.getComputedStyle(card);
+        const preferred =
+          Number.parseFloat(style.getPropertyValue("--cutout-width")) ||
+          Math.min(192, Math.max(96, view.innerWidth * 0.28));
+        const area = resolveSurfacePlacementArea(surface, { width: 0, height: 0 });
+        const width = Math.max(1, Math.min(preferred, area.width, area.height * ratio));
+        return { card, width, height: width / ratio };
+      });
+    for (const { card, width, height } of imageSizes) {
+      card.style.width = `${width}px`;
+      card.style.height = `${height}px`;
+    }
+    const positions = cardList.map((card) => {
       const size = { width: card.offsetWidth, height: card.offsetHeight };
       const key = `${size.width}:${size.height}`;
       const area = areas.get(key) ?? resolveSurfacePlacementArea(surface, size);
@@ -247,6 +283,7 @@ class DomTableRenderer implements TableRenderer {
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
+    this.#images.dispose();
     this.#cards.clear();
     this.#containers.clear();
     this.#resizeObserver?.disconnect();

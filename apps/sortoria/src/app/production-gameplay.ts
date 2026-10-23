@@ -1,3 +1,4 @@
+import { createContentAssetResolver } from "./content-assets.js";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import type { ContentManifest, LevelDefinition, LocalizationKey } from "@sortoria/game-contracts";
@@ -95,6 +96,7 @@ export async function startProductionGameplay(
     mount: root,
     level,
     controller,
+    resolveAsset: createContentAssetResolver(manifest),
     localize: (key: LocalizationKey) => strings[key] ?? key,
     accessibleMove: { enabled: (model) => model.status !== "completed" },
     feedback,
@@ -125,6 +127,15 @@ export async function startProductionGameplay(
       explanationsLabel: "Explanations",
     },
   });
+
+  if (import.meta.env.MODE !== "native") {
+    const debug = document.createElement("a");
+    debug.href = "./debug.html";
+    debug.textContent = "Тестовые уровни ↗";
+    debug.dataset.testid = "open-debug-levels";
+    debug.style.cssText = "padding:0.5rem;color:inherit;font-size:0.75rem";
+    root.querySelector(".gameplay__controls")?.append(debug);
+  }
 
   if (qaMode) {
     const { mountCardInteractionQaPanel } = await import("./card-interaction-qa.js");

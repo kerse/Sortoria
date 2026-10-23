@@ -148,7 +148,11 @@ export function projectAngularImpulse(
   magnitudeRandomUnit = 0.5,
 ): AngularImpulse {
   const stopped = { deltaDegrees: 0, initialVelocityDegreesPerMs: 0, dampingPerMs: 0 };
-  if (!profile.inertia.enabled || velocity.speed < profile.inertia.minimumReleaseVelocity)
+  if (
+    profile.rotationEnabled === false ||
+    !profile.inertia.enabled ||
+    velocity.speed < profile.inertia.minimumReleaseVelocity
+  )
     return stopped;
   const speedRange = Math.max(
     0.001,

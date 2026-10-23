@@ -1,3 +1,4 @@
+import { getCardAlphaShape, type AlphaShape } from "../rendering/alpha-shape.js";
 import { advanceBounce } from "./bounce.js";
 import {
   resolveSurfacePlacementArea,
@@ -39,6 +40,7 @@ type ActiveDrag = {
   startY: number;
   cardWidth: number;
   cardHeight: number;
+  alphaShape?: AlphaShape | undefined;
   layerLeft: number;
   layerTop: number;
   currentX: number;
@@ -205,7 +207,7 @@ function createLayer(document: Document, active: ActiveDrag): HTMLElement {
   layer.style.width = `${active.cardWidth}px`;
   layer.style.height = `${active.cardHeight}px`;
   layer.style.zIndex = `calc(var(--layer-lifted-card) + ${active.motionSequence * 2})`;
-  layer.style.boxShadow = "var(--elevation-resting)";
+  layer.style.boxShadow = active.alphaShape ? "none" : "var(--elevation-resting)";
   const shadow = document.createElement("div");
   shadow.className = "table-drag-shadow";
   shadow.setAttribute("aria-hidden", "true");
@@ -216,6 +218,11 @@ function createLayer(document: Document, active: ActiveDrag): HTMLElement {
   shadow.style.borderRadius =
     document.defaultView?.getComputedStyle(active.card).borderRadius ?? "";
   shadow.style.zIndex = `calc(var(--layer-lifted-card) + ${active.motionSequence * 2 - 1})`;
+  if (active.alphaShape) {
+    const image = layer.querySelector(".table-card__image")?.cloneNode(true);
+    if (image) shadow.append(image);
+    shadow.dataset.silhouette = "true";
+  }
   active.shadow = shadow;
   document.body.append(shadow, layer);
   return layer;
@@ -259,6 +266,12 @@ function readRotation(card: HTMLElement): number {
     "0";
   const parsed = Number.parseFloat(value);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function equivalentRestingRotation(rotation: number): number {
+  // Commit an equivalent angle accepted by the session without animating away complete turns.
+  if (rotation >= -180 && rotation < 180) return rotation;
+  return ((((rotation + 180) % 360) + 360) % 360) - 180;
 }
 
 function randomRotationUnit(cardId: string, sequence: number, salt = 0): number {
@@ -465,6 +478,7 @@ class PointerDragController implements DragController {
       startY: event.clientY,
       cardWidth,
       cardHeight,
+      alphaShape: getCardAlphaShape(card),
       layerLeft: centerX - cardWidth / 2,
       layerTop: centerY - cardHeight / 2,
       currentX: event.clientX,
@@ -483,6 +497,7 @@ class PointerDragController implements DragController {
       pickupHeight: 0,
       grabOffset: { x: event.clientX - centerX, y: event.clientY - centerY },
     };
+    card.dataset.shapeLocked = "true";
     this.#recordEvent(active, event);
     this.#activeByPointer.set(active.pointerId, active);
     this.#activeByCard.set(active.cardId, active);
@@ -593,6 +608,7 @@ class PointerDragController implements DragController {
     explicitScale?: number,
   ): void {
     if (!active.layer) return;
+    if (this.#profile().rotationEnabled === false) rotation = 0;
     active.renderedX = x;
     active.renderedY = y;
     active.renderedHeight = height;
@@ -735,6 +751,7 @@ class PointerDragController implements DragController {
   #releaseCapture(active: ActiveDrag): void {
     const owner = this.#activeByPointer.get(active.pointerId);
     if (owner && owner !== active) return;
+    delete active.card.dataset.shapeLocked;
     try {
       if (active.card.hasPointerCapture(active.pointerId))
         active.card.releasePointerCapture(active.pointerId);
@@ -869,9 +886,21 @@ class PointerDragController implements DragController {
       1,
       profile.inertia.maximumReleaseVelocity / Math.max(velocity.speed, 0.001),
     );
+    const shape = active.alphaShape;
+    const center = shape?.center ?? { x: 0.5, y: 0.5 };
+    const centerOffset = (rotation: number, scale: number) => {
+      const angle = (rotation * Math.PI) / 180;
+      const x = (center.x - 0.5) * active.cardWidth * scale;
+      const y = (center.y - 0.5) * active.cardHeight * scale;
+      return {
+        x: x * Math.cos(angle) - y * Math.sin(angle),
+        y: x * Math.sin(angle) + y * Math.cos(angle),
+      };
+    };
+    const initialCenter = centerOffset(active.renderedRotation, active.renderedScale);
     let state = {
-      x: active.renderedX + offsetX,
-      y: active.renderedY + offsetY,
+      x: active.renderedX + offsetX + initialCenter.x,
+      y: active.renderedY + offsetY + initialCenter.y,
       rotation: active.renderedRotation,
       vx: velocity.x * ratio,
       vy: velocity.y * ratio,
@@ -908,20 +937,28 @@ class PointerDragController implements DragController {
           const decay = airborne
             ? Math.exp((-profile.inertia.airDragPerSecond * dt) / 1000)
             : Math.max(0, speed - profile.material.surfaceFriction * dt) / Math.max(speed, 0.001);
+          const scale =
+            1 +
+            profile.material.liftScale *
+              height *
+              Math.max(0, 1 - elapsed / Math.max(1, flightDuration));
           state = advanceBounce(
             state,
             bounds,
             {
-              width:
-                active.cardWidth *
-                (1 +
-                  profile.material.liftScale *
-                    Math.max(0, 1 - elapsed / Math.max(1, flightDuration))),
-              height:
-                active.cardHeight *
-                (1 +
-                  profile.material.liftScale *
-                    Math.max(0, 1 - elapsed / Math.max(1, flightDuration))),
+              rotationLocked: profile.rotationEnabled === false,
+              width: active.cardWidth * scale,
+              height: active.cardHeight * scale,
+              ...(shape
+                ? {
+                    contour: shape.contour,
+                    center,
+                    inertia:
+                      (shape.variance.x * active.cardWidth ** 2 +
+                        shape.variance.y * active.cardHeight ** 2) *
+                      scale ** 2,
+                  }
+                : {}),
             },
             dt,
           );
@@ -949,10 +986,12 @@ class PointerDragController implements DragController {
             };
           }
         }
+        const currentHeight = height * Math.max(0, 1 - elapsed / Math.max(1, flightDuration));
+        const offset = centerOffset(state.rotation, 1 + profile.material.liftScale * currentHeight);
         this.#setLayerPose(
           active,
-          state.x - offsetX,
-          state.y - offsetY,
+          state.x - offsetX - offset.x,
+          state.y - offsetY - offset.y,
           height * Math.max(0, 1 - elapsed / Math.max(1, flightDuration)),
           state.rotation,
           elapsed < flightDuration ? "flight" : "slide",
@@ -1133,15 +1172,18 @@ class PointerDragController implements DragController {
         : profile.material.placementRotationJitterDegrees * (directionRandomUnit * 2 - 1);
     let rotationCandidate = active.baseRotation + rotationDelta;
     if (
-      rotationCandidate > MAX_RESTING_ROTATION_DEGREES ||
-      rotationCandidate < -MAX_RESTING_ROTATION_DEGREES
+      profile.rotationReturnEnabled !== false &&
+      (rotationCandidate > MAX_RESTING_ROTATION_DEGREES ||
+        rotationCandidate < -MAX_RESTING_ROTATION_DEGREES)
     )
       rotationCandidate = active.baseRotation - rotationDelta;
     let finalRotation =
       Math.round(
         clamp(rotationCandidate, -MAX_RESTING_ROTATION_DEGREES, MAX_RESTING_ROTATION_DEGREES) * 100,
       ) / 100;
-    active.settledRotation = finalRotation;
+    if (profile.rotationReturnEnabled === false) finalRotation = rotationCandidate;
+    if (profile.rotationEnabled === false) finalRotation = 0;
+    active.settledRotation = equivalentRestingRotation(finalRotation);
     const flightDuration = reduced
       ? 0
       : projected.distance > 0
@@ -1159,12 +1201,15 @@ class PointerDragController implements DragController {
         angular.initialVelocityDegreesPerMs,
         signal,
       );
-      finalRotation = clamp(
-        active.renderedRotation,
-        -MAX_RESTING_ROTATION_DEGREES,
-        MAX_RESTING_ROTATION_DEGREES,
-      );
-      active.settledRotation = finalRotation;
+      finalRotation =
+        profile.rotationReturnEnabled === false
+          ? active.renderedRotation
+          : clamp(
+              active.renderedRotation,
+              -MAX_RESTING_ROTATION_DEGREES,
+              MAX_RESTING_ROTATION_DEGREES,
+            );
+      active.settledRotation = equivalentRestingRotation(finalRotation);
       if (!signal.aborted && Math.abs(finalRotation - active.renderedRotation) > 0.01)
         await this.#animatePose(active, { x: active.renderedX, y: active.renderedY }, 120, signal, {
           height: 0,

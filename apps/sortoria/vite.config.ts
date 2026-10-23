@@ -9,9 +9,10 @@ export default defineConfig(({ mode }) => ({
         mode === "native"
           ? { app: "index.html" }
           : mode === "native-qa"
-            ? { app: "index.html", rendererSpike: "spike.html" }
+            ? { app: "index.html", rendererSpike: "spike.html", debugLevels: "debug.html" }
             : {
                 app: "index.html",
+                debugLevels: "debug.html",
                 gameplay: "gameplay.html",
                 navigation: "navigation.html",
                 renderer: "renderer.html",

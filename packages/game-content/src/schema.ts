@@ -1,3 +1,4 @@
+import { MAX_CARDS_PER_LEVEL } from "@sortoria/game-contracts";
 import { z } from "zod";
 import type { ContentManifest, LevelDefinition } from "@sortoria/game-contracts";
 
@@ -52,7 +53,7 @@ export const levelDefinitionSchema = z
     difficulty: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
     mode: z.literal("single_category"),
     categories: z.array(categoryDefinitionSchema).min(2).max(5),
-    cards: z.array(cardDefinitionSchema).min(1).max(18),
+    cards: z.array(cardDefinitionSchema).min(1).max(MAX_CARDS_PER_LEVEL),
     completionKey: keySchema,
   })
   .strict();
